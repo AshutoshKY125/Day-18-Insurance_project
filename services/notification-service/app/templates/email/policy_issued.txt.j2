@@ -1,0 +1,17 @@
+Hi {{ name }},
+
+Your policy is active.
+
+  Policy number : {{ policy_number }}
+  Plan          : {{ product_name }} ({{ insurer_name }})
+  Cover from    : {{ start_date }}
+  Cover until   : {{ end_date }}
+  Premium paid  : {{ amount_paise | inr }}
+
+{% if free_look_days %}
+Changed your mind? You can cancel within {{ free_look_days }} days (the free-look period)
+for a refund of the premium, minus a small amount for the days you were covered.
+{% endif %}
+Keep your policy number safe: you will need it to make a claim.
+
+The InsureWise team

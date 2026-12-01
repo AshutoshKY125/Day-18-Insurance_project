@@ -1,0 +1,41 @@
+.form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.field {
+  flex: 1 1 16rem;
+}
+
+.input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: var(--font-size-lg);
+  letter-spacing: 0.05em;
+}
+
+.examples {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.example {
+  margin: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  cursor: pointer;
+  min-height: 2rem;
+}
+
+.example:hover {
+  border-color: var(--color-primary);
+}
+
+.error {
+  margin-top: var(--space-5);
+}

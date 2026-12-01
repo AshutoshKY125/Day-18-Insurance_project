@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "insurewise-common"
+version = "0.1.0"
+description = "Cross-cutting helpers shared by InsureWise microservices: logging, request IDs, errors, internal auth, health checks, money, pagination and HTTP clients."
+readme = "README.md"
+requires-python = ">=3.12"
+# A library declares compatible RANGES; each service pins exact versions in its own requirements.txt.
+dependencies = [
+    "pydantic>=2.10,<3",
+    "httpx>=0.28,<1",
+]
+
+[project.optional-dependencies]
+fastapi = ["fastapi>=0.115"]
+flask = ["flask>=3.0"]
+db = ["sqlalchemy>=2.0"]
+dev = [
+    "fastapi>=0.115",
+    "httpx2>=2.0", # Starlette's TestClient now prefers httpx2 over httpx
+    "flask>=3.0",
+    "sqlalchemy>=2.0",
+    "pytest>=8",
+    "pytest-cov>=5",
+    "respx>=0.22",
+    "ruff>=0.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

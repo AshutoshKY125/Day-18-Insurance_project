@@ -1,0 +1,40 @@
+.summary {
+  width: 100%;
+}
+
+.caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+.table th,
+.table td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.table th {
+  text-align: left;
+  font-weight: 400;
+  padding-right: var(--space-3);
+}
+
+.table td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table tfoot th,
+.table tfoot td {
+  font-weight: 800;
+  font-size: var(--font-size-lg);
+  border-bottom: none;
+}
+
+.note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

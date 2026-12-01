@@ -1,0 +1,126 @@
+/**
+ * Contract tests: each feature module must call the gateway path and method that the
+ * backend actually exposes (api-gateway/app/routing.py + each service's router). Page
+ * tests mock these modules, so without this file a typo in a URL would go unnoticed.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import * as advisor from './advisor.js';
+import * as analyzer from './analyzer.js';
+import * as auth from './auth.js';
+import * as catalogue from './catalogue.js';
+import * as notifications from './notifications.js';
+import * as orders from './orders.js';
+import { clearTokens } from './tokens.js';
+import * as vehicles from './vehicles.js';
+
+let fetchMock;
+
+beforeEach(() => {
+  clearTokens();
+  fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** [method, path + query] of the last fetch call. */
+function lastCall() {
+  const [url, init] = fetchMock.mock.calls.at(-1);
+  const { pathname, search } = new URL(url);
+  return [init.method, pathname.replace('/api/v1', '') + search];
+}
+
+describe.each([
+  ['auth.register', () => auth.register({}), 'POST', '/auth/register'],
+  ['auth.login', () => auth.login('a@b.in', 'x'), 'POST', '/auth/login'],
+  ['auth.logout', () => auth.logout('r'), 'POST', '/auth/logout'],
+  ['auth.me', () => auth.me(), 'GET', '/auth/me'],
+  ['catalogue.categories', () => catalogue.listCategories(), 'GET', '/catalogue/categories'],
+  ['catalogue.insurers', () => catalogue.listInsurers(), 'GET', '/catalogue/insurers'],
+  [
+    'catalogue.products',
+    () => catalogue.listProducts({ category: 'health', page: 2 }),
+    'GET',
+    '/catalogue/products?category=health&page=2',
+  ],
+  ['catalogue.product', () => catalogue.getProduct('a-b'), 'GET', '/catalogue/products/a-b'],
+  [
+    'catalogue.compare',
+    () => catalogue.compareProducts(['a', 'b']),
+    'GET',
+    '/catalogue/compare?slugs=a%2Cb',
+  ],
+  [
+    'catalogue.quote',
+    () => catalogue.quoteProduct('a-b', {}),
+    'POST',
+    '/catalogue/products/a-b/quote',
+  ],
+  [
+    'vehicles.status',
+    () => vehicles.insuranceStatus('MH12AB1234'),
+    'GET',
+    '/vehicles/MH12AB1234/insurance-status',
+  ],
+  [
+    'analyzer.analyse',
+    () => analyzer.analysePolicy(new File(['%PDF'], 'p.pdf')),
+    'POST',
+    '/analyzer/analyses',
+  ],
+  [
+    'analyzer.list',
+    () => analyzer.listAnalyses(3),
+    'GET',
+    '/analyzer/analyses?page=3&page_size=10',
+  ],
+  ['analyzer.get', () => analyzer.getAnalysis('id1'), 'GET', '/analyzer/analyses/id1'],
+  ['analyzer.delete', () => analyzer.deleteAnalysis('id1'), 'DELETE', '/analyzer/analyses/id1'],
+  ['advisor.create', () => advisor.createPlan({}), 'POST', '/advisor/plans'],
+  ['advisor.list', () => advisor.listPlans(), 'GET', '/advisor/plans?page=1&page_size=10'],
+  ['advisor.get', () => advisor.getPlan('p1'), 'GET', '/advisor/plans/p1'],
+  ['advisor.delete', () => advisor.deletePlan('p1'), 'DELETE', '/advisor/plans/p1'],
+  ['orders.create', () => orders.createOrder({}, 'k'), 'POST', '/orders'],
+  ['orders.list', () => orders.listOrders(), 'GET', '/orders?page=1&page_size=10'],
+  ['orders.get', () => orders.getOrder('o1'), 'GET', '/orders/o1'],
+  ['orders.retry', () => orders.retryPayment('o1'), 'POST', '/orders/o1/payment'],
+  ['orders.cancel', () => orders.cancelOrder('o1'), 'POST', '/orders/o1/cancel'],
+  ['payments.methods', () => orders.listPaymentMethods(), 'GET', '/payments/methods'],
+  [
+    'payments.confirm',
+    () => orders.confirmPayment('pi_1', 'upi_test_success'),
+    'POST',
+    '/payments/intents/pi_1/confirm',
+  ],
+  ['notifications.inbox', () => notifications.listInbox(), 'GET', '/notifications'],
+  ['notifications.get', () => notifications.getMessage('n1'), 'GET', '/notifications/n1'],
+])('%s', (_name, call, method, path) => {
+  it(`calls ${method} ${path}`, async () => {
+    await call();
+    expect(lastCall()).toEqual([method, path]);
+  });
+});
+
+describe('special cases', () => {
+  it('escapes user input in paths, so it cannot reach another route', async () => {
+    await vehicles.insuranceStatus('../internal/x');
+    expect(fetchMock.mock.calls[0][0]).toContain('/vehicles/..%2Finternal%2Fx/insurance-status');
+  });
+
+  it('uploads the PDF as multipart form data with the policy type', async () => {
+    const file = new File(['%PDF'], 'p.pdf', { type: 'application/pdf' });
+    await analyzer.analysePolicy(file, 'motor');
+    const body = fetchMock.mock.calls[0][1].body;
+    expect(body).toBeInstanceOf(FormData);
+    expect(body.get('file')).toBeInstanceOf(File);
+    expect(body.get('policy_type')).toBe('motor');
+  });
+
+  it('sends the payment method as JSON and the Idempotency-Key for orders', async () => {
+    await orders.confirmPayment('pi_1', 'card_test_declined');
+    expect(fetchMock.mock.calls[0][1].body).toBe('{"payment_method":"card_test_declined"}');
+    await orders.createOrder({ product_slug: 'x' }, 'order-key-1');
+    expect(fetchMock.mock.calls[1][1].headers['Idempotency-Key']).toBe('order-key-1');
+  });
+});

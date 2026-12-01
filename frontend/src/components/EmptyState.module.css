@@ -1,0 +1,12 @@
+.empty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+}
+
+.title {
+  font-weight: 700;
+  color: var(--color-text);
+}

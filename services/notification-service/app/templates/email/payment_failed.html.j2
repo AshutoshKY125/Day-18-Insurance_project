@@ -1,0 +1,7 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Your payment of <strong>{{ amount_paise | inr }}</strong> for order {{ order_ref }} did not go
+through. Reason: {{ reason }}.</p>
+<p>No money was taken and your order is saved. You can try again from "My orders".</p>
+{% endblock %}

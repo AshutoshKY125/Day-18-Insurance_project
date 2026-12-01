@@ -1,0 +1,8 @@
+# Runtime dependencies, pinned. httpx comes in via the shared library.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+pyjwt==2.15.1
+# Shared rate-limit counters when REDIS_URL is set (Docker).
+redis==8.2.0

@@ -1,0 +1,58 @@
+# ---------- Secrets & local config ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ---------- Local databases & runtime output ----------
+*.db
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+outbox/
+uploads/
+.run/
+logs/
+*.log
+
+# ---------- Generated data ----------
+data/sample-policies/
+docs/*.pdf
+scripts/study_pdf/build/
+
+# ---------- Node / frontend ----------
+node_modules/
+frontend/dist/
+frontend/coverage/
+npm-debug.log*
+
+# ---------- Editors & OS ----------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Claude Code (personal settings only; skills are shared) ----------
+.claude/settings.local.json

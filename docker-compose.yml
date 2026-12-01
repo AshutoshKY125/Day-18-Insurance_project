@@ -1,0 +1,209 @@
+# InsureWise in Docker: PostgreSQL + Redis + 9 services + the frontend, one command.
+#
+#   .\scripts\setup.ps1 -SkipSeed -SkipFrontend   # once: creates .env with random secrets
+#   docker compose up --build -d                  # build images and start everything
+#   docker compose ps                             # health of every container
+#   docker compose logs -f order-service          # follow one service's JSON logs
+#   docker compose down                           # stop (data is kept in volumes)
+#   docker compose down -v                        # stop AND delete the database volume
+#
+# Compose reads .env (next to this file) for the ${...} values below. ${X:?message} makes
+# compose refuse to start when X is missing, instead of starting with an empty secret.
+# Each service receives ONLY the secrets it uses (least privilege), not the whole file.
+#
+# Ports are published on 127.0.0.1 only: reachable from this computer, not from the network.
+
+name: insurewise
+
+# ---- reusable fragments (YAML anchors; compose ignores top-level keys starting with x-) --
+x-common-env: &common-env
+  ENVIRONMENT: docker
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:?run .\scripts\setup.ps1 to create .env}
+
+x-python-service: &python-service
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy   # wait until Postgres accepts connections, not just "started"
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  postgres:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run .\scripts\setup.ps1}
+      # Read by docker/postgres/init-databases.sh (one role + database per service).
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?run .\scripts\setup.ps1}
+      CATALOGUE_DB_PASSWORD: ${CATALOGUE_DB_PASSWORD:?run .\scripts\setup.ps1}
+      ANALYZER_DB_PASSWORD: ${ANALYZER_DB_PASSWORD:?run .\scripts\setup.ps1}
+      VEHICLE_DB_PASSWORD: ${VEHICLE_DB_PASSWORD:?run .\scripts\setup.ps1}
+      ADVISOR_DB_PASSWORD: ${ADVISOR_DB_PASSWORD:?run .\scripts\setup.ps1}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?run .\scripts\setup.ps1}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?run .\scripts\setup.ps1}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?run .\scripts\setup.ps1}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:55432:5432"   # 55432 avoids clashing with a locally installed Postgres
+
+  redis:
+    image: redis:8.12.0-alpine
+    restart: unless-stopped
+    # Rate-limit counters are disposable: no snapshots, no append-only file, bounded memory.
+    # volatile-ttl evicts the keys closest to expiry first (every bucket key has a TTL).
+    command: ["redis-server", "--save", "", "--appendonly", "no",
+              "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # Not published: only the gateway, on the private compose network, talks to Redis.
+
+  # ---------------------------------------------------------------- services
+  api-gateway:
+    build: { context: ., dockerfile: services/api-gateway/Dockerfile }
+    image: insurewise/api-gateway:local
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      JWT_SECRET: ${JWT_SECRET:?run .\scripts\setup.ps1}
+      REDIS_URL: redis://redis:6379/0
+      # Inside the compose network every service is reachable by its service NAME (DNS).
+      AUTH_SERVICE_URL: http://auth-service:8001
+      CATALOGUE_SERVICE_URL: http://catalogue-service:8002
+      ANALYZER_SERVICE_URL: http://policy-analyzer-service:8003
+      VEHICLE_SERVICE_URL: http://vehicle-status-service:8004
+      ADVISOR_SERVICE_URL: http://coverage-advisor-service:8005
+      ORDER_SERVICE_URL: http://order-service:8006
+      PAYMENT_SERVICE_URL: http://payment-service:8007
+      NOTIFICATION_SERVICE_URL: http://notification-service:8008
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports: ["127.0.0.1:8000:8000"]
+
+  auth-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/auth-service/Dockerfile }
+    image: insurewise/auth-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://auth:${AUTH_DB_PASSWORD}@postgres:5432/auth
+      JWT_SECRET: ${JWT_SECRET:?run .\scripts\setup.ps1}
+      NOTIFICATION_SERVICE_URL: http://notification-service:8008
+      RUN_SEED: "true"
+    ports: ["127.0.0.1:8001:8001"]
+
+  catalogue-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/catalogue-service/Dockerfile }
+    image: insurewise/catalogue-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://catalogue:${CATALOGUE_DB_PASSWORD}@postgres:5432/catalogue
+      RUN_SEED: "true"
+    ports: ["127.0.0.1:8002:8002"]
+
+  policy-analyzer-service:
+    <<: *python-service
+    build:
+      context: .
+      dockerfile: services/policy-analyzer-service/Dockerfile
+      args:
+        WITH_SAMPLES: "true"     # include reportlab so the demo seed can render sample PDFs
+    image: insurewise/policy-analyzer-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://analyzer:${ANALYZER_DB_PASSWORD}@postgres:5432/analyzer
+      RUN_SEED: "true"
+    ports: ["127.0.0.1:8003:8003"]
+
+  vehicle-status-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/vehicle-status-service/Dockerfile }
+    image: insurewise/vehicle-status-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://vehicle:${VEHICLE_DB_PASSWORD}@postgres:5432/vehicle
+      RUN_SEED: "true"
+    ports: ["127.0.0.1:8004:8004"]
+
+  coverage-advisor-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/coverage-advisor-service/Dockerfile }
+    image: insurewise/coverage-advisor-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://advisor:${ADVISOR_DB_PASSWORD}@postgres:5432/advisor
+      CATALOGUE_SERVICE_URL: http://catalogue-service:8002
+      RUN_SEED: "true"
+    ports: ["127.0.0.1:8005:8005"]
+
+  order-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/order-service/Dockerfile }
+    image: insurewise/order-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://orders:${ORDER_DB_PASSWORD}@postgres:5432/orders
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?run .\scripts\setup.ps1}
+      CATALOGUE_SERVICE_URL: http://catalogue-service:8002
+      AUTH_SERVICE_URL: http://auth-service:8001
+      PAYMENT_SERVICE_URL: http://payment-service:8007
+      NOTIFICATION_SERVICE_URL: http://notification-service:8008
+    ports: ["127.0.0.1:8006:8006"]
+
+  payment-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/payment-service/Dockerfile }
+    image: insurewise/payment-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://payment:${PAYMENT_DB_PASSWORD}@postgres:5432/payment
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?run .\scripts\setup.ps1}
+      ORDER_SERVICE_URL: http://order-service:8006
+      NOTIFICATION_SERVICE_URL: http://notification-service:8008
+    ports: ["127.0.0.1:8007:8007"]
+
+  notification-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/notification-service/Dockerfile }
+    image: insurewise/notification-service:local
+    environment:
+      <<: *common-env
+      DATABASE_URL: postgresql+psycopg://notification:${NOTIFICATION_DB_PASSWORD}@postgres:5432/notification
+    volumes:
+      # Emails written in Docker land in the same folder as local runs: open them from Windows.
+      - ./services/notification-service/outbox:/srv/insurewise/services/notification-service/outbox
+    ports: ["127.0.0.1:8008:8008"]
+
+  # ---------------------------------------------------------------- frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # The BROWSER calls the gateway, so this is the address as seen from your computer.
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    image: insurewise/frontend:local
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://localhost:8000   # allowed by the Content-Security-Policy
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    # Same address as "npm run dev", so the gateway's CORS list needs no change.
+    ports: ["127.0.0.1:5173:8080"]
+
+volumes:
+  pgdata:   # named volume: the database survives "docker compose down" (not "down -v")

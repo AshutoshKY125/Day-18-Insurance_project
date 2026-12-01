@@ -1,0 +1,58 @@
+.scroller {
+  /* position: relative makes this box the containing block of absolutely positioned
+     descendants (the visually-hidden <caption>); otherwise they escape the scroll box
+     and widen the whole page on phones. */
+  position: relative;
+  overflow-x: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.table {
+  min-width: 40rem;
+}
+
+.table th,
+.table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.productHead {
+  min-width: 11rem;
+}
+
+.productHead a {
+  display: block;
+  font-weight: 700;
+}
+
+.insurer,
+.price {
+  display: block;
+  font-weight: 400;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.rowHead {
+  width: 14rem;
+  font-weight: 600;
+  background: var(--color-surface-muted);
+}
+
+.help {
+  display: block;
+  font-weight: 400;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* "Best" is shown by the ★ marker and bold text; the tint is only a bonus. */
+.best {
+  font-weight: 700;
+  background: var(--color-success-bg);
+}

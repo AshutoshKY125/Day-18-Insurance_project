@@ -1,0 +1,12 @@
+# Security headers, included in EVERY location block. nginx gotcha: an add_header inside a
+# location REPLACES all add_header lines inherited from the server block, so headers set
+# only at server level silently vanish wherever a location adds its own (Cache-Control).
+#
+# Content-Security-Policy: the browser refuses anything not listed. Scripts and styles
+# only from this site (no inline script, so an injected <script> cannot run), API calls
+# only to this site and the gateway, no plugins, no framing (clickjacking).
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${API_ORIGIN}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+add_header Cross-Origin-Opener-Policy "same-origin" always;

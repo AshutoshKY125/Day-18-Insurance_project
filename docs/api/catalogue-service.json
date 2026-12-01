@@ -1,0 +1,1464 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "InsureWise catalogue-service",
+    "description": "Insurers, products, side-by-side comparison and price quotes.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness probe",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Readiness probe",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogue/categories": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Insurance types explained",
+        "operationId": "categories_api_v1_catalogue_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Categories Api V1 Catalogue Categories Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/catalogue/insurers": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "All insurers",
+        "operationId": "insurers_api_v1_catalogue_insurers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InsurerOut"
+                  },
+                  "type": "array",
+                  "title": "Response Insurers Api V1 Catalogue Insurers Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/catalogue/insurers/{slug}": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "One insurer",
+        "operationId": "insurer_api_v1_catalogue_insurers__slug__get",
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsurerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogue/products": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Browse and filter products",
+        "operationId": "products_api_v1_catalogue_products_get",
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Category"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "insurer",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Insurer slug",
+              "title": "Insurer"
+            },
+            "description": "Insurer slug"
+          },
+          {
+            "name": "plan_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PlanType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Plan Type"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Search text",
+              "title": "Q"
+            },
+            "description": "Search text"
+          },
+          {
+            "name": "max_premium_paise",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Max Premium Paise"
+            }
+          },
+          {
+            "name": "min_rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 5,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Rating"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProductSort",
+              "default": "premium_asc"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ProductSummary_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogue/products/{slug}": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Product details",
+        "operationId": "product_api_v1_catalogue_products__slug__get",
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogue/compare": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Compare 2-4 products side by side",
+        "operationId": "compare_api_v1_catalogue_compare_get",
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slugs",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 500,
+              "description": "Comma-separated product slugs",
+              "title": "Slugs"
+            },
+            "description": "Comma-separated product slugs"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalogue/products/{slug}/quote": {
+      "post": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Price this product for a specific person or vehicle",
+        "operationId": "quote_api_v1_catalogue_products__slug__quote_post",
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HealthQuoteRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MotorQuoteRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TermQuoteRequest"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "category",
+                  "mapping": {
+                    "health": "#/components/schemas/HealthQuoteRequest",
+                    "motor_car": "#/components/schemas/MotorQuoteRequest",
+                    "motor_bike": "#/components/schemas/MotorQuoteRequest",
+                    "term_life": "#/components/schemas/TermQuoteRequest"
+                  }
+                },
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Inputs outside the plan's limits (e.g. AGE_NOT_ELIGIBLE)"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Category": {
+        "type": "string",
+        "enum": [
+          "health",
+          "motor_car",
+          "motor_bike",
+          "term_life"
+        ],
+        "title": "Category"
+      },
+      "CategoryInfo": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "plan_types": {
+            "items": {
+              "$ref": "#/components/schemas/LabelledValue"
+            },
+            "type": "array",
+            "title": "Plan Types"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureInfo"
+            },
+            "type": "array",
+            "title": "Features"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "description",
+          "plan_types",
+          "features",
+          "product_count"
+        ],
+        "title": "CategoryInfo"
+      },
+      "CompareResponse": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSummary"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CompareRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "products",
+          "rows"
+        ],
+        "title": "CompareResponse"
+      },
+      "CompareRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "One display value per product, in product order."
+          },
+          "best": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Best",
+            "description": "Indexes of the product(s) with the best value."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "help",
+          "values",
+          "best"
+        ],
+        "title": "CompareRow"
+      },
+      "FeatureInfo": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "help"
+        ],
+        "title": "FeatureInfo"
+      },
+      "FeatureValue": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "help",
+          "display"
+        ],
+        "title": "FeatureValue"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthQuoteRequest": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "const": "health",
+            "title": "Category"
+          },
+          "eldest_member_age": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 18.0,
+            "title": "Eldest Member Age"
+          },
+          "adults": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Adults",
+            "default": 1
+          },
+          "children": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 0.0,
+            "title": "Children",
+            "default": 0
+          },
+          "sum_insured_paise": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sum Insured Paise",
+            "description": "Cover amount, a multiple of Rs 1 lakh."
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "eldest_member_age",
+          "sum_insured_paise"
+        ],
+        "title": "HealthQuoteRequest",
+        "example": {
+          "adults": 2,
+          "category": "health",
+          "children": 1,
+          "eldest_member_age": 30,
+          "sum_insured_paise": 1000000000
+        }
+      },
+      "InsurerBrief": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "claim_settlement_ratio_bps": {
+            "type": "integer",
+            "title": "Claim Settlement Ratio Bps"
+          },
+          "claim_settlement_ratio": {
+            "type": "string",
+            "title": "Claim Settlement Ratio",
+            "description": "Display form, e.g. '97.12%'."
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "short_name",
+          "claim_settlement_ratio_bps",
+          "claim_settlement_ratio"
+        ],
+        "title": "InsurerBrief"
+      },
+      "InsurerOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_name": {
+            "type": "string",
+            "title": "Short Name"
+          },
+          "claim_settlement_ratio_bps": {
+            "type": "integer",
+            "title": "Claim Settlement Ratio Bps"
+          },
+          "claim_settlement_ratio": {
+            "type": "string",
+            "title": "Claim Settlement Ratio",
+            "description": "Display form, e.g. '97.12%'."
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "founded_year": {
+            "type": "integer",
+            "title": "Founded Year"
+          },
+          "network_hospitals": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Hospitals"
+          },
+          "network_garages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network Garages"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "short_name",
+          "claim_settlement_ratio_bps",
+          "claim_settlement_ratio",
+          "kind",
+          "founded_year",
+          "network_hospitals",
+          "network_garages",
+          "product_count"
+        ],
+        "title": "InsurerOut"
+      },
+      "LabelledValue": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "LabelledValue"
+      },
+      "MotorAddon": {
+        "type": "string",
+        "enum": [
+          "zero_depreciation",
+          "engine_protection",
+          "consumables",
+          "roadside_assistance"
+        ],
+        "title": "MotorAddon"
+      },
+      "MotorQuoteRequest": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "motor_car",
+              "motor_bike"
+            ],
+            "title": "Category"
+          },
+          "idv_paise": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idv Paise",
+            "description": "Insured Declared Value: today's market value of the vehicle. Not needed for third-party-only plans."
+          },
+          "vehicle_age_years": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Vehicle Age Years"
+          },
+          "engine_cc": {
+            "type": "integer",
+            "maximum": 8000.0,
+            "minimum": 50.0,
+            "title": "Engine Cc"
+          },
+          "ncb_percent": {
+            "type": "integer",
+            "title": "Ncb Percent",
+            "description": "No-claim bonus: 0, 20, 25, 35, 45 or 50.",
+            "default": 0
+          },
+          "addons": {
+            "items": {
+              "$ref": "#/components/schemas/MotorAddon"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Addons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "vehicle_age_years",
+          "engine_cc"
+        ],
+        "title": "MotorQuoteRequest",
+        "example": {
+          "addons": [
+            "zero_depreciation"
+          ],
+          "category": "motor_car",
+          "engine_cc": 1197,
+          "idv_paise": 60000000,
+          "ncb_percent": 20,
+          "vehicle_age_years": 3
+        }
+      },
+      "Page_ProductSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page Size"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "pages"
+        ],
+        "title": "Page[ProductSummary]"
+      },
+      "PlanType": {
+        "type": "string",
+        "enum": [
+          "individual",
+          "family_floater",
+          "senior_citizen",
+          "comprehensive",
+          "third_party",
+          "own_damage",
+          "level_term",
+          "return_of_premium"
+        ],
+        "title": "PlanType"
+      },
+      "ProductDetail": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "plan_type_label": {
+            "type": "string",
+            "title": "Plan Type Label"
+          },
+          "insurer": {
+            "$ref": "#/components/schemas/InsurerBrief"
+          },
+          "indicative_premium_paise": {
+            "type": "integer",
+            "title": "Indicative Premium Paise",
+            "description": "Yearly premium incl. GST for this category's reference customer."
+          },
+          "indicative_premium_display": {
+            "type": "string",
+            "title": "Indicative Premium Display"
+          },
+          "rating": {
+            "type": "number",
+            "title": "Rating",
+            "description": "Customer rating out of 5."
+          },
+          "min_cover_paise": {
+            "type": "integer",
+            "title": "Min Cover Paise"
+          },
+          "max_cover_paise": {
+            "type": "integer",
+            "title": "Max Cover Paise"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Highlights"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "features": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Features"
+          },
+          "feature_list": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureValue"
+            },
+            "type": "array",
+            "title": "Feature List"
+          },
+          "quote_hints": {
+            "$ref": "#/components/schemas/QuoteHints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "category",
+          "category_label",
+          "plan_type",
+          "plan_type_label",
+          "insurer",
+          "indicative_premium_paise",
+          "indicative_premium_display",
+          "rating",
+          "min_cover_paise",
+          "max_cover_paise",
+          "highlights",
+          "description",
+          "features",
+          "feature_list",
+          "quote_hints"
+        ],
+        "title": "ProductDetail"
+      },
+      "ProductSort": {
+        "type": "string",
+        "enum": [
+          "premium_asc",
+          "premium_desc",
+          "rating",
+          "claim_ratio",
+          "name"
+        ],
+        "title": "ProductSort"
+      },
+      "ProductSummary": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "plan_type_label": {
+            "type": "string",
+            "title": "Plan Type Label"
+          },
+          "insurer": {
+            "$ref": "#/components/schemas/InsurerBrief"
+          },
+          "indicative_premium_paise": {
+            "type": "integer",
+            "title": "Indicative Premium Paise",
+            "description": "Yearly premium incl. GST for this category's reference customer."
+          },
+          "indicative_premium_display": {
+            "type": "string",
+            "title": "Indicative Premium Display"
+          },
+          "rating": {
+            "type": "number",
+            "title": "Rating",
+            "description": "Customer rating out of 5."
+          },
+          "min_cover_paise": {
+            "type": "integer",
+            "title": "Min Cover Paise"
+          },
+          "max_cover_paise": {
+            "type": "integer",
+            "title": "Max Cover Paise"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Highlights"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "category",
+          "category_label",
+          "plan_type",
+          "plan_type_label",
+          "insurer",
+          "indicative_premium_paise",
+          "indicative_premium_display",
+          "rating",
+          "min_cover_paise",
+          "max_cover_paise",
+          "highlights"
+        ],
+        "title": "ProductSummary",
+        "description": "A product card in a list: enough to choose, not everything."
+      },
+      "QuoteHints": {
+        "properties": {
+          "min_cover_paise": {
+            "type": "integer",
+            "title": "Min Cover Paise"
+          },
+          "max_cover_paise": {
+            "type": "integer",
+            "title": "Max Cover Paise"
+          },
+          "min_entry_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Entry Age"
+          },
+          "max_entry_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Entry Age"
+          },
+          "max_adults": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Adults"
+          },
+          "max_children": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Children"
+          },
+          "available_addons": {
+            "items": {
+              "$ref": "#/components/schemas/MotorAddon"
+            },
+            "type": "array",
+            "title": "Available Addons",
+            "default": []
+          },
+          "max_maturity_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Maturity Age"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_cover_paise",
+          "max_cover_paise",
+          "min_entry_age",
+          "max_entry_age"
+        ],
+        "title": "QuoteHints",
+        "description": "Limits the frontend needs to build a valid quote form for this product."
+      },
+      "QuoteLine": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise"
+          },
+          "amount_display": {
+            "type": "string",
+            "title": "Amount Display"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "amount_paise",
+          "amount_display"
+        ],
+        "title": "QuoteLine"
+      },
+      "QuoteResponse": {
+        "properties": {
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "insurer_name": {
+            "type": "string",
+            "title": "Insurer Name"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "plan_type": {
+            "type": "string",
+            "title": "Plan Type"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "base_premium_paise": {
+            "type": "integer",
+            "title": "Base Premium Paise"
+          },
+          "addons_paise": {
+            "type": "integer",
+            "title": "Addons Paise"
+          },
+          "gst_rate_bps": {
+            "type": "integer",
+            "title": "Gst Rate Bps"
+          },
+          "gst_paise": {
+            "type": "integer",
+            "title": "Gst Paise"
+          },
+          "total_premium_paise": {
+            "type": "integer",
+            "title": "Total Premium Paise"
+          },
+          "total_premium_display": {
+            "type": "string",
+            "title": "Total Premium Display"
+          },
+          "quoted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quoted At"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_slug",
+          "product_name",
+          "insurer_name",
+          "category",
+          "plan_type",
+          "lines",
+          "base_premium_paise",
+          "addons_paise",
+          "gst_rate_bps",
+          "gst_paise",
+          "total_premium_paise",
+          "total_premium_display",
+          "quoted_at",
+          "valid_until"
+        ],
+        "title": "QuoteResponse"
+      },
+      "TermQuoteRequest": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "const": "term_life",
+            "title": "Category"
+          },
+          "age": {
+            "type": "integer",
+            "maximum": 70.0,
+            "minimum": 18.0,
+            "title": "Age"
+          },
+          "cover_paise": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cover Paise",
+            "description": "Payout to the family, a multiple of Rs 1 lakh."
+          },
+          "term_years": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 5.0,
+            "title": "Term Years"
+          },
+          "smoker": {
+            "type": "boolean",
+            "title": "Smoker",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "age",
+          "cover_paise",
+          "term_years"
+        ],
+        "title": "TermQuoteRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "InternalKey": {
+        "type": "apiKey",
+        "description": "Shared service key (INTERNAL_API_KEY in the repo-root .env).",
+        "in": "header",
+        "name": "X-Internal-Key"
+      }
+    }
+  }
+}

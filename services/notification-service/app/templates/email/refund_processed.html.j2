@@ -1,0 +1,7 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Your free-look cancellation of {{ product_name }} (order {{ order_ref }}) is complete.</p>
+<p>Refund: <strong>{{ amount_paise | inr }}</strong></p>
+<p>The policy is no longer active.</p>
+{% endblock %}

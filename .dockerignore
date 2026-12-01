@@ -1,0 +1,37 @@
+# The build context is the REPO ROOT (images need libs/insurewise-common). Everything
+# listed here is never sent to the Docker engine, so it can never end up in an image.
+
+# Secrets: an image is easy to share and hard to un-share. Config comes from compose.
+.env
+**/.env
+!**/.env.example
+
+# Local environments and caches (and they would break Linux images anyway).
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+**/htmlcov
+**/coverage
+
+# Local data and generated files.
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/outbox
+data/sample-policies
+frontend/dist
+.run
+
+# Not needed to build anything.
+.git
+.claude
+docs
+**/tests
+**/*.md
+# ...except the shared library's README: its pyproject.toml declares it (readme = ...),
+# so pip cannot build the package without it.
+!libs/insurewise-common/README.md

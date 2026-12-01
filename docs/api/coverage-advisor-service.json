@@ -1,0 +1,1023 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "InsureWise coverage-advisor-service",
+    "description": "How much insurance do you actually need? Plain answers, published assumptions.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness probe",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Readiness probe",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/advisor/plans": {
+      "post": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "How much insurance do I need? Returns a plain-language plan",
+        "description": "``async def`` because it awaits network calls to catalogue-service. The planning\nmaths takes microseconds, so it is fine to run it directly on the event loop.",
+        "operationId": "create_plan_api_v1_advisor_plans_post",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "suggestions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also suggest priced products",
+              "default": true,
+              "title": "Suggestions"
+            },
+            "description": "Also suggest priced products"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoveragePlan"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Plan computed and saved (logged in)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "My saved plans",
+        "operationId": "list_plans_api_v1_advisor_plans_get",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_PlanListItem_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/advisor/plans/{plan_id}": {
+      "get": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "One saved plan",
+        "operationId": "get_plan_api_v1_advisor_plans__plan_id__get",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoveragePlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Delete a plan",
+        "operationId": "delete_plan_api_v1_advisor_plans__plan_id__delete",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Plan Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/advisor/assumptions": {
+      "get": {
+        "tags": [
+          "advisor"
+        ],
+        "summary": "Every assumption behind the numbers",
+        "operationId": "assumptions_api_v1_advisor_assumptions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Assumptions Api V1 Advisor Assumptions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CityTier": {
+        "type": "string",
+        "enum": [
+          "metro",
+          "tier2",
+          "tier3"
+        ],
+        "title": "CityTier"
+      },
+      "CoveragePlan": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved",
+            "default": false
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "priorities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Priorities"
+          },
+          "life": {
+            "$ref": "#/components/schemas/LifePlan"
+          },
+          "health": {
+            "$ref": "#/components/schemas/HealthPlan"
+          },
+          "motor": {
+            "items": {
+              "$ref": "#/components/schemas/MotorPlan"
+            },
+            "type": "array",
+            "title": "Motor"
+          },
+          "emergency_fund": {
+            "$ref": "#/components/schemas/EmergencyFund"
+          },
+          "avoid": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avoid"
+          },
+          "suggestions": {
+            "$ref": "#/components/schemas/Suggestions"
+          },
+          "assumptions_version": {
+            "type": "string",
+            "title": "Assumptions Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "priorities",
+          "life",
+          "health",
+          "motor",
+          "emergency_fund",
+          "avoid",
+          "suggestions",
+          "assumptions_version",
+          "created_at",
+          "disclaimer"
+        ],
+        "title": "CoveragePlan"
+      },
+      "EmergencyFund": {
+        "properties": {
+          "target_paise": {
+            "type": "integer",
+            "title": "Target Paise"
+          },
+          "target_display": {
+            "type": "string",
+            "title": "Target Display"
+          },
+          "current_paise": {
+            "type": "integer",
+            "title": "Current Paise"
+          },
+          "on_track": {
+            "type": "boolean",
+            "title": "On Track"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_paise",
+          "target_display",
+          "current_paise",
+          "on_track",
+          "note"
+        ],
+        "title": "EmergencyFund"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthPlan": {
+        "properties": {
+          "covers": {
+            "type": "string",
+            "title": "Covers"
+          },
+          "family_cover_paise": {
+            "type": "integer",
+            "title": "Family Cover Paise"
+          },
+          "family_cover_display": {
+            "type": "string",
+            "title": "Family Cover Display"
+          },
+          "existing_personal_cover_paise": {
+            "type": "integer",
+            "title": "Existing Personal Cover Paise"
+          },
+          "gap_paise": {
+            "type": "integer",
+            "title": "Gap Paise"
+          },
+          "gap_display": {
+            "type": "string",
+            "title": "Gap Display"
+          },
+          "structure": {
+            "type": "string",
+            "title": "Structure"
+          },
+          "parents_cover_paise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parents Cover Paise"
+          },
+          "parents_cover_display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parents Cover Display"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "covers",
+          "family_cover_paise",
+          "family_cover_display",
+          "existing_personal_cover_paise",
+          "gap_paise",
+          "gap_display",
+          "structure",
+          "parents_cover_paise",
+          "parents_cover_display",
+          "reasons"
+        ],
+        "title": "HealthPlan"
+      },
+      "LifePlan": {
+        "properties": {
+          "needed": {
+            "type": "boolean",
+            "title": "Needed"
+          },
+          "recommended_cover_paise": {
+            "type": "integer",
+            "title": "Recommended Cover Paise"
+          },
+          "recommended_display": {
+            "type": "string",
+            "title": "Recommended Display"
+          },
+          "term_years": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term Years"
+          },
+          "calculation": {
+            "items": {
+              "$ref": "#/components/schemas/Line"
+            },
+            "type": "array",
+            "title": "Calculation"
+          },
+          "rule_of_thumb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Of Thumb"
+          },
+          "insurer_limit_paise": {
+            "type": "integer",
+            "title": "Insurer Limit Paise"
+          },
+          "above_insurer_limit": {
+            "type": "boolean",
+            "title": "Above Insurer Limit"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "needed",
+          "recommended_cover_paise",
+          "recommended_display",
+          "term_years",
+          "calculation",
+          "rule_of_thumb",
+          "insurer_limit_paise",
+          "above_insurer_limit",
+          "reasons"
+        ],
+        "title": "LifePlan"
+      },
+      "Line": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount_paise": {
+            "type": "integer",
+            "title": "Amount Paise"
+          },
+          "display": {
+            "type": "string",
+            "title": "Display"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "amount_paise",
+          "display"
+        ],
+        "title": "Line"
+      },
+      "MotorPlan": {
+        "properties": {
+          "vehicle": {
+            "type": "string",
+            "title": "Vehicle"
+          },
+          "recommended_plan": {
+            "type": "string",
+            "title": "Recommended Plan"
+          },
+          "addons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addons"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle",
+          "recommended_plan",
+          "addons",
+          "reasons"
+        ],
+        "title": "MotorPlan"
+      },
+      "Page_PlanListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page Size"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "pages"
+        ],
+        "title": "Page[PlanListItem]"
+      },
+      "PlanListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "life_cover_paise": {
+            "type": "integer",
+            "title": "Life Cover Paise"
+          },
+          "health_cover_paise": {
+            "type": "integer",
+            "title": "Health Cover Paise"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "headline",
+          "life_cover_paise",
+          "health_cover_paise",
+          "created_at"
+        ],
+        "title": "PlanListItem"
+      },
+      "ProductSuggestion": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "insurer_name": {
+            "type": "string",
+            "title": "Insurer Name"
+          },
+          "claim_settlement_ratio": {
+            "type": "string",
+            "title": "Claim Settlement Ratio"
+          },
+          "annual_premium_paise": {
+            "type": "integer",
+            "title": "Annual Premium Paise"
+          },
+          "annual_premium_display": {
+            "type": "string",
+            "title": "Annual Premium Display"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "insurer_name",
+          "claim_settlement_ratio",
+          "annual_premium_paise",
+          "annual_premium_display"
+        ],
+        "title": "ProductSuggestion"
+      },
+      "ProfileIn": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 18.0,
+            "title": "Age"
+          },
+          "city_tier": {
+            "$ref": "#/components/schemas/CityTier",
+            "default": "metro"
+          },
+          "annual_income_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Annual Income Paise"
+          },
+          "monthly_expenses_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Monthly Expenses Paise"
+          },
+          "has_spouse": {
+            "type": "boolean",
+            "title": "Has Spouse",
+            "default": false
+          },
+          "spouse_annual_income_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Spouse Annual Income Paise",
+            "default": 0
+          },
+          "children_ages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Children Ages"
+          },
+          "dependent_parents": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Dependent Parents",
+            "default": 0
+          },
+          "home_loan_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Home Loan Paise",
+            "default": 0
+          },
+          "other_loans_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Other Loans Paise",
+            "default": 0
+          },
+          "future_goals_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Future Goals Paise",
+            "description": "Lump sums your family would need: children's education, marriage...",
+            "default": 0
+          },
+          "liquid_savings_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Liquid Savings Paise",
+            "description": "Savings and investments the family could use.",
+            "default": 0
+          },
+          "existing_life_cover_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Existing Life Cover Paise",
+            "description": "Your OWN term/life policies (not employer cover).",
+            "default": 0
+          },
+          "existing_health_cover_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Existing Health Cover Paise",
+            "description": "Your OWN health policy (not employer cover).",
+            "default": 0
+          },
+          "employer_health_cover_paise": {
+            "type": "integer",
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Employer Health Cover Paise",
+            "default": 0
+          },
+          "smoker": {
+            "type": "boolean",
+            "title": "Smoker",
+            "default": false
+          },
+          "pre_existing_conditions": {
+            "type": "boolean",
+            "title": "Pre Existing Conditions",
+            "default": false
+          },
+          "owns_car": {
+            "type": "boolean",
+            "title": "Owns Car",
+            "default": false
+          },
+          "car_age_years": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Car Age Years",
+            "default": 0
+          },
+          "owns_bike": {
+            "type": "boolean",
+            "title": "Owns Bike",
+            "default": false
+          },
+          "bike_age_years": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Bike Age Years",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "age",
+          "annual_income_paise",
+          "monthly_expenses_paise"
+        ],
+        "title": "ProfileIn",
+        "description": "The questionnaire. Money is in paise, like everywhere in InsureWise.",
+        "example": {
+          "age": 29,
+          "annual_income_paise": 180000000,
+          "car_age_years": 2,
+          "children_ages": [
+            2
+          ],
+          "city_tier": "metro",
+          "dependent_parents": 0,
+          "employer_health_cover_paise": 30000000,
+          "has_spouse": true,
+          "home_loan_paise": 400000000,
+          "liquid_savings_paise": 30000000,
+          "monthly_expenses_paise": 6000000,
+          "owns_car": true,
+          "spouse_annual_income_paise": 0
+        }
+      },
+      "Suggestions": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "life": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSuggestion"
+            },
+            "type": "array",
+            "title": "Life",
+            "default": []
+          },
+          "health": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSuggestion"
+            },
+            "type": "array",
+            "title": "Health",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "available"
+        ],
+        "title": "Suggestions"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "InternalKey": {
+        "type": "apiKey",
+        "description": "Shared service key (INTERNAL_API_KEY in the repo-root .env).",
+        "in": "header",
+        "name": "X-Internal-Key"
+      },
+      "UserId": {
+        "type": "apiKey",
+        "description": "User id the gateway puts here after verifying a JWT. Needs InternalKey too.",
+        "in": "header",
+        "name": "X-User-Id"
+      }
+    }
+  }
+}

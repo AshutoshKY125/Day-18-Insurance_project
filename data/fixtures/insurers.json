@@ -1,0 +1,17 @@
+{
+  "_comment": "FICTIONAL insurers for demo data. Any resemblance to real companies is unintended. Shared by catalogue-service and vehicle-status-service seeds (services never read each other's databases). Ratios are in basis points: 9812 = 98.12%.",
+  "insurers": [
+    {"slug": "suraksha-general", "name": "Suraksha General Insurance", "short_name": "Suraksha", "kind": "general", "founded_year": 2002, "claim_settlement_ratio_bps": 9712, "network_hospitals": 10450, "network_garages": 6800, "policy_prefix": "SGI"},
+    {"slug": "raksha-shield", "name": "Raksha Shield General", "short_name": "Raksha Shield", "kind": "general", "founded_year": 2007, "claim_settlement_ratio_bps": 9534, "network_hospitals": 8900, "network_garages": 5400, "policy_prefix": "RSG"},
+    {"slug": "navya-general", "name": "Navya General Assurance", "short_name": "Navya", "kind": "general", "founded_year": 2012, "claim_settlement_ratio_bps": 9388, "network_hospitals": 7600, "network_garages": 4100, "policy_prefix": "NGA"},
+    {"slug": "prithvi-general", "name": "Prithvi General Insurance", "short_name": "Prithvi", "kind": "general", "founded_year": 2001, "claim_settlement_ratio_bps": 9821, "network_hospitals": 12100, "network_garages": 8700, "policy_prefix": "PGI"},
+    {"slug": "sahyog-general", "name": "Sahyog General Insurance", "short_name": "Sahyog", "kind": "general", "founded_year": 2015, "claim_settlement_ratio_bps": 9205, "network_hospitals": 6200, "network_garages": 3300, "policy_prefix": "SHG"},
+    {"slug": "arogya-plus", "name": "Arogya Plus Health Insurance", "short_name": "Arogya Plus", "kind": "health", "founded_year": 2008, "claim_settlement_ratio_bps": 9467, "network_hospitals": 13800, "network_garages": null, "policy_prefix": "APH"},
+    {"slug": "jeevani-health", "name": "Jeevani Health Insurance", "short_name": "Jeevani", "kind": "health", "founded_year": 2013, "claim_settlement_ratio_bps": 9316, "network_hospitals": 9900, "network_garages": null, "policy_prefix": "JHI"},
+    {"slug": "sanjeevani-care", "name": "Sanjeevani Care Health", "short_name": "Sanjeevani", "kind": "health", "founded_year": 2010, "claim_settlement_ratio_bps": 9601, "network_hospitals": 11200, "network_garages": null, "policy_prefix": "SCH"},
+    {"slug": "abhay-life", "name": "Abhay Life Insurance", "short_name": "Abhay Life", "kind": "life", "founded_year": 2001, "claim_settlement_ratio_bps": 9906, "network_hospitals": null, "network_garages": null, "policy_prefix": "ABL"},
+    {"slug": "vishwas-life", "name": "Vishwas Life Assurance", "short_name": "Vishwas Life", "kind": "life", "founded_year": 2005, "claim_settlement_ratio_bps": 9858, "network_hospitals": null, "network_garages": null, "policy_prefix": "VLA"},
+    {"slug": "dhruv-life", "name": "Dhruv Life Insurance", "short_name": "Dhruv Life", "kind": "life", "founded_year": 2009, "claim_settlement_ratio_bps": 9734, "network_hospitals": null, "network_garages": null, "policy_prefix": "DLI"},
+    {"slug": "amrit-life", "name": "Amrit Life Insurance", "short_name": "Amrit Life", "kind": "life", "founded_year": 2011, "claim_settlement_ratio_bps": 9689, "network_hospitals": null, "network_garages": null, "policy_prefix": "AML"}
+  ]
+}

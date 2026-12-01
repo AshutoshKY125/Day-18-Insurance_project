@@ -1,0 +1,17 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p><strong>Your policy is active.</strong></p>
+<table cellpadding="4">
+  <tr><td>Policy number</td><td><strong>{{ policy_number }}</strong></td></tr>
+  <tr><td>Plan</td><td>{{ product_name }} ({{ insurer_name }})</td></tr>
+  <tr><td>Cover from</td><td>{{ start_date }}</td></tr>
+  <tr><td>Cover until</td><td>{{ end_date }}</td></tr>
+  <tr><td>Premium paid</td><td>{{ amount_paise | inr }}</td></tr>
+</table>
+{% if free_look_days %}
+<p>Changed your mind? You can cancel within {{ free_look_days }} days (the free-look
+period) for a refund of the premium, minus a small amount for the days you were covered.</p>
+{% endif %}
+<p>Keep your policy number safe: you will need it to make a claim.</p>
+{% endblock %}

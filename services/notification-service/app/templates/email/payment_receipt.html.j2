@@ -1,0 +1,11 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>We received your payment of <strong>{{ amount_paise | inr }}</strong>.</p>
+<table cellpadding="4">
+  <tr><td>Payment ID</td><td>{{ payment_id }}</td></tr>
+  <tr><td>Order</td><td>{{ order_ref }}</td></tr>
+  <tr><td>Method</td><td>{{ method }}</td></tr>
+</table>
+<p>This is a simulated payment; no money was taken.</p>
+{% endblock %}

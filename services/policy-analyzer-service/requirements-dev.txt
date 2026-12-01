@@ -1,0 +1,8 @@
+-r requirements.txt
+-e ../../libs/insurewise-common[fastapi,db]
+# reportlab generates the sample policy PDFs (seed data + tests). Not needed in production.
+reportlab==5.1.3
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx2==2.17.0
+ruff==0.17.6

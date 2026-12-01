@@ -1,0 +1,8 @@
+{
+  "name": "insurewise-study-pdf-tools",
+  "private": true,
+  "description": "Mermaid, loaded by the headless browser that prints the study PDF (scripts/build_study_pdf.py).",
+  "dependencies": {
+    "mermaid": "11.17.2"
+  }
+}

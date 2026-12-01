@@ -1,0 +1,11 @@
+# Runtime dependencies, pinned. The shared library is installed separately.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+python-multipart==0.0.34
+sqlalchemy==2.1.9
+alembic==1.20.1
+pypdf==7.2.0
+# PostgreSQL driver, used when DATABASE_URL is postgresql+psycopg://... (Docker).
+psycopg[binary]==3.3.9

@@ -1,0 +1,5 @@
+# Tools for scripts/build_study_pdf.py only (its own venv: scripts/study_pdf/.venv).
+markdown==3.11.4          # Markdown -> HTML
+pygments==2.21.0          # syntax highlighting of code blocks and source listings
+websocket-client==1.9.2   # talks the Chrome DevTools Protocol to headless Edge/Chrome
+pypdf==7.2.0              # reads the PDF's bookmarks to put page numbers in the contents

@@ -1,0 +1,299 @@
+/* Print stylesheet for the study PDF (A4; margins are set by the print call). */
+
+:root {
+  --text: #1f2933;
+  --muted: #52606d;
+  --accent: #0f766e;
+  --border: #d9e2ec;
+  --code-bg: #f5f7fa;
+  --primer-bg: #f0fdfa;
+}
+
+html {
+  font-family: 'Segoe UI', 'Noto Sans', Arial, sans-serif;
+  font-size: 10pt;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.25;
+  color: #102a43;
+  break-after: avoid;
+  /* Chromium quirk (found by bisecting): a heading that starts a page with NO top spacing
+     gets its text twice in the PDF bookmarks ("TitleTitle"). Margins are dropped at page
+     breaks (e.g. when a primer drags its heading to the next page); padding is not. */
+  padding-top: 1px;
+}
+
+p,
+li {
+  orphans: 3;
+  widows: 3;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+code,
+pre {
+  font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+}
+
+code {
+  font-size: 8.8pt;
+  background: var(--code-bg);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+pre {
+  font-size: 8pt;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6pt 8pt;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+.hl {
+  margin: 8pt 0;
+}
+
+.hl pre {
+  margin: 0;
+}
+
+blockquote {
+  margin: 10pt 0;
+  padding: 6pt 10pt;
+  border-left: 4px solid var(--accent);
+  background: var(--primer-bg);
+  break-inside: avoid;
+}
+
+blockquote p {
+  margin: 4pt 0;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 9pt;
+  margin: 8pt 0;
+}
+
+th,
+td {
+  border: 1px solid var(--border);
+  padding: 3pt 5pt;
+  vertical-align: top;
+  text-align: left;
+}
+
+th {
+  background: #f0f4f8;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+/* Mermaid diagrams (drawn by mermaid.js before printing) */
+pre.mermaid {
+  background: none;
+  border: none;
+  text-align: center;
+  break-inside: avoid;
+}
+
+pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+pre.mermaid-failed {
+  border: 2px solid #b42318;
+  text-align: left;
+}
+
+/* ---- cover ---- */
+.cover {
+  height: 245mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cover .logo {
+  font-size: 48pt;
+  color: var(--accent);
+  margin: 0;
+}
+
+.cover .title {
+  font-size: 30pt;
+  margin: 4pt 0 18pt;
+  color: #102a43;
+}
+
+.cover .subtitle {
+  font-size: 13pt;
+  color: var(--muted);
+  max-width: 130mm;
+}
+
+.cover .stats {
+  margin-top: 40pt;
+  font-size: 10pt;
+  color: var(--muted);
+}
+
+/* ---- contents ---- */
+.toc {
+  break-before: page;
+}
+
+.toc h1 {
+  font-size: 22pt;
+  color: var(--accent);
+}
+
+.toc ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.toc li {
+  display: flex;
+  align-items: baseline;
+  gap: 6pt;
+  padding: 1.5pt 0;
+}
+
+.toc li a {
+  flex: 1;
+  color: var(--text);
+}
+
+/* Fixed width: the numbers change between the two passes, the layout must not. */
+.toc .pg {
+  width: 3.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.toc .toc-part {
+  font-weight: 700;
+  font-size: 11pt;
+  margin-top: 10pt;
+}
+
+.toc .toc-doc,
+.toc .toc-group {
+  padding-left: 14pt;
+}
+
+/* ---- parts and documents ---- */
+h1.part {
+  break-before: page;
+  font-size: 28pt;
+  margin: 35% 0 0;
+  color: var(--accent);
+  border-bottom: 3px solid var(--accent);
+  padding-bottom: 8pt;
+}
+
+.part-intro {
+  color: var(--muted);
+  font-size: 11pt;
+}
+
+section.doc > h2:first-child {
+  break-before: page;
+  font-size: 19pt;
+  margin-top: 6pt;
+  padding-bottom: 4pt;
+  border-bottom: 2px solid var(--border);
+}
+
+section.doc .doc-path {
+  margin-top: -6pt;
+  color: var(--muted);
+  font-size: 8.5pt;
+}
+
+h3 {
+  font-size: 13pt;
+  margin-top: 16pt;
+}
+
+h4 {
+  font-size: 11pt;
+}
+
+h5,
+h6 {
+  font-size: 10pt;
+}
+
+/* ---- source listings ---- */
+h2.group {
+  break-before: page;
+  font-size: 18pt;
+  border-bottom: 2px solid var(--border);
+}
+
+h3.file {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 9.5pt;
+  font-weight: 600;
+  background: #102a43;
+  color: #ffffff;
+  padding: 3pt 6pt;
+  margin: 14pt 0 0;
+  border-radius: 4px 4px 0 0;
+}
+
+.listing .hl {
+  margin: 0;
+}
+
+.listing .hl pre {
+  font-size: 7pt;
+  line-height: 1.3;
+  border-radius: 0 0 4px 4px;
+  border-top: none;
+}
+
+.listing .linenos {
+  color: #9aa5b1;
+  padding-right: 6pt;
+}
+
+.file-meta {
+  font-size: 7.5pt;
+  color: var(--muted);
+  margin: 2pt 0 0;
+}

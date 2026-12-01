@@ -1,0 +1,34 @@
+# Shared Ruff configuration. Ruff searches upward for this file, so every service and
+# library in the monorepo uses the same rules without copying them.
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "**/alembic/versions"] # generated migration files
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes: unused imports, undefined names
+    "I",   # isort: import ordering
+    "B",   # flake8-bugbear: likely bugs
+    "UP",  # pyupgrade: modern syntax
+    "N",   # pep8-naming
+    "S",   # flake8-bandit: security smells
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific
+]
+ignore = [
+    "B008", # FastAPI's Depends(...) in default arguments is the documented pattern
+]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"] # assert and hard-coded test passwords are fine in tests
+"**/seed.py" = ["S311"]                   # random is fine for dummy data (not cryptography)
+"**/app/samples/*.py" = ["S311"]          # sample-document generator (dummy data too)
+"scripts/**" = ["S311"]
+
+[lint.isort]
+known-first-party = ["app", "insurewise_common"]
+
+[format]
+quote-style = "double"

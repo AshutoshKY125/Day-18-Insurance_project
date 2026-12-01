@@ -1,0 +1,18 @@
+# Normalise line endings: store LF in the repository, check out natively.
+* text=auto eol=lf
+
+# Shell scripts run INSIDE Linux containers: a CRLF line ending makes "#!/bin/sh\r" fail
+# with a confusing "not found". Already covered by the rule above; stated so nobody removes it.
+*.sh   text eol=lf
+
+# PowerShell scripts must keep CRLF so Windows PowerShell 5.1 reads them reliably.
+*.ps1  text eol=crlf
+*.psd1 text eol=crlf
+*.psm1 text eol=crlf
+
+# Binary files: never touch them.
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.ico  binary
+*.db   binary

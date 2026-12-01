@@ -1,0 +1,765 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "InsureWise policy-analyzer-service",
+    "description": "Upload a health or motor policy PDF; get its critical clauses in plain language.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness probe",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Readiness probe",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyzer/analyses": {
+      "post": {
+        "tags": [
+          "analyzer"
+        ],
+        "summary": "Upload a policy PDF and get its hidden clauses explained",
+        "description": "Guests get the report only; logged-in users also get it saved (201) to their history.\n\nA plain ``def``: parsing is CPU-bound, so FastAPI runs it in a worker thread and the\nevent loop stays free for other requests.",
+        "operationId": "create_analysis_api_v1_analyzer_analyses_post",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_analysis_api_v1_analyzer_analyses_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisReport"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Analysed and saved to your history (logged in)"
+          },
+          "413": {
+            "description": "File larger than the limit (PAYLOAD_TOO_LARGE)"
+          },
+          "422": {
+            "description": "NOT_A_PDF, PDF_ENCRYPTED, PDF_NO_TEXT, PDF_UNREADABLE, PDF_TOO_MANY_PAGES, UNSUPPORTED_DOCUMENT"
+          },
+          "503": {
+            "description": "Too many analyses running (ANALYZER_BUSY)"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "analyzer"
+        ],
+        "summary": "My saved analyses",
+        "operationId": "list_analyses_api_v1_analyzer_analyses_get",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AnalysisListItem_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyzer/analyses/{analysis_id}": {
+      "get": {
+        "tags": [
+          "analyzer"
+        ],
+        "summary": "One saved report",
+        "operationId": "get_analysis_api_v1_analyzer_analyses__analysis_id__get",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "analyzer"
+        ],
+        "summary": "Delete a saved report (right to erasure)",
+        "operationId": "delete_analysis_api_v1_analyzer_analyses__analysis_id__delete",
+        "security": [
+          {
+            "InternalKey": []
+          },
+          {
+            "UserId": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "analysis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analysis Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analyzer/rules": {
+      "get": {
+        "tags": [
+          "analyzer"
+        ],
+        "summary": "What the analyser looks for",
+        "operationId": "rules_api_v1_analyzer_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RuleInfo"
+                  },
+                  "type": "array",
+                  "title": "Response Rules Api V1 Analyzer Rules Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "InternalKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalysisListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "policy_type": {
+            "type": "string",
+            "title": "Policy Type"
+          },
+          "high_count": {
+            "type": "integer",
+            "title": "High Count"
+          },
+          "medium_count": {
+            "type": "integer",
+            "title": "Medium Count"
+          },
+          "good_count": {
+            "type": "integer",
+            "title": "Good Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "file_name",
+          "policy_type",
+          "high_count",
+          "medium_count",
+          "good_count",
+          "created_at"
+        ],
+        "title": "AnalysisListItem"
+      },
+      "AnalysisReport": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id",
+            "description": "Set when the report was saved to your history."
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "file_sha256": {
+            "type": "string",
+            "title": "File Sha256"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "policy_type": {
+            "type": "string",
+            "title": "Policy Type"
+          },
+          "ruleset_version": {
+            "type": "string",
+            "title": "Ruleset Version"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SummaryOut"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "not_found": {
+            "items": {
+              "$ref": "#/components/schemas/MissingOut"
+            },
+            "type": "array",
+            "title": "Not Found",
+            "description": "Clauses every policy of this type should state but we could not find."
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          },
+          "analysed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Analysed At"
+          },
+          "processing_ms": {
+            "type": "integer",
+            "title": "Processing Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "saved",
+          "file_name",
+          "file_sha256",
+          "page_count",
+          "policy_type",
+          "ruleset_version",
+          "summary",
+          "findings",
+          "not_found",
+          "disclaimer",
+          "analysed_at",
+          "processing_ms"
+        ],
+        "title": "AnalysisReport"
+      },
+      "Body_create_analysis_api_v1_analyzer_analyses_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "The policy wording, as a PDF (max 10 MB)."
+          },
+          "policy_type": {
+            "$ref": "#/components/schemas/PolicyTypeHint",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_create_analysis_api_v1_analyzer_analyses_post"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "description": "The sentence the finding is based on."
+          }
+        },
+        "type": "object",
+        "required": [
+          "page",
+          "quote"
+        ],
+        "title": "EvidenceOut"
+      },
+      "FindingOut": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "high | medium | low | good"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Extracted figure, e.g. '20%' or '36 months'."
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence",
+            "description": "How sure the engine is: high | medium | low."
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "title",
+          "category",
+          "category_label",
+          "severity",
+          "value",
+          "explanation",
+          "advice",
+          "confidence",
+          "evidence"
+        ],
+        "title": "FindingOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MissingOut": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "why_it_matters": {
+            "type": "string",
+            "title": "Why It Matters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "title",
+          "why_it_matters"
+        ],
+        "title": "MissingOut"
+      },
+      "Page_AnalysisListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Page Size"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "pages"
+        ],
+        "title": "Page[AnalysisListItem]"
+      },
+      "PolicyTypeHint": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "health",
+          "motor"
+        ],
+        "title": "PolicyTypeHint"
+      },
+      "RuleInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "policy_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Policy Types"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "category_label": {
+            "type": "string",
+            "title": "Category Label"
+          },
+          "why_it_matters": {
+            "type": "string",
+            "title": "Why It Matters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "policy_types",
+          "category",
+          "category_label",
+          "why_it_matters"
+        ],
+        "title": "RuleInfo"
+      },
+      "SeverityCounts": {
+        "properties": {
+          "high": {
+            "type": "integer",
+            "title": "High",
+            "default": 0
+          },
+          "medium": {
+            "type": "integer",
+            "title": "Medium",
+            "default": 0
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low",
+            "default": 0
+          },
+          "good": {
+            "type": "integer",
+            "title": "Good",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SeverityCounts"
+      },
+      "SummaryOut": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          },
+          "top_concerns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Concerns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "counts",
+          "top_concerns"
+        ],
+        "title": "SummaryOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "InternalKey": {
+        "type": "apiKey",
+        "description": "Shared service key (INTERNAL_API_KEY in the repo-root .env).",
+        "in": "header",
+        "name": "X-Internal-Key"
+      },
+      "UserId": {
+        "type": "apiKey",
+        "description": "User id the gateway puts here after verifying a JWT. Needs InternalKey too.",
+        "in": "header",
+        "name": "X-User-Id"
+      }
+    }
+  }
+}

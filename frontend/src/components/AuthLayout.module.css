@@ -1,0 +1,17 @@
+.wrapper {
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.title {
+  font-size: var(--font-size-xl);
+}
+
+.lead {
+  color: var(--color-text-muted);
+}
+
+.footer {
+  text-align: center;
+  margin-top: var(--space-4);
+}
