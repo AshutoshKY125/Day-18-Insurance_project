@@ -20,6 +20,7 @@ import { ProductPage } from './pages/ProductPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { SavedPlanPage } from './pages/SavedPlanPage.jsx';
 import { SavedPlansPage } from './pages/SavedPlansPage.jsx';
+import { SmartSearchPage } from './pages/SmartSearchPage.jsx';
 import { VehicleCheckPage } from './pages/VehicleCheckPage.jsx';
 
 /** Every URL in the app. Pages that need a login are wrapped in <RequireAuth>. */
@@ -36,6 +37,7 @@ export function App() {
         <Route path="policy-decoder" element={<PolicyDecoderPage />} />
         <Route path="planner" element={<PlannerPage />} />
         <Route path="policies" element={<CataloguePage />} />
+        <Route path="smart-search" element={<SmartSearchPage />} />
         <Route path="policies/compare" element={<ComparePage />} />
         <Route path="policies/:slug" element={<ProductPage />} />
         <Route path="login" element={<LoginPage />} />

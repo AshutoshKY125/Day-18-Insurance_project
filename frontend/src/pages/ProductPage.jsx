@@ -7,6 +7,7 @@ import { Card } from '../components/Card.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { Loading } from '../components/Loading.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { PolicyQA } from '../components/PolicyQA.jsx';
 import { QuoteForm } from '../components/QuoteForm.jsx';
 import { QuoteSummary } from '../components/QuoteSummary.jsx';
 import { useApi } from '../hooks/useApi.js';
@@ -97,6 +98,8 @@ export function ProductPage() {
               ))}
             </dl>
           </Card>
+
+          <PolicyQA productSlug={p.slug} />
         </div>
 
         <Card as="section" aria-labelledby="quote-title" className={styles.quote}>

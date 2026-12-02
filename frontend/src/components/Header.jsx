@@ -6,6 +6,7 @@ import styles from './Header.module.css';
 
 const FEATURES = [
   { to: '/policies', label: 'Policies' },
+  { to: '/smart-search', label: 'Smart search' },
   { to: '/vehicle-check', label: 'Vehicle check' },
   { to: '/policy-decoder', label: 'Policy decoder' },
   { to: '/planner', label: 'Cover planner' },

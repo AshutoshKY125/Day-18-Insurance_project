@@ -11,6 +11,7 @@ import * as auth from './auth.js';
 import * as catalogue from './catalogue.js';
 import * as notifications from './notifications.js';
 import * as orders from './orders.js';
+import * as search from './search.js';
 import { clearTokens } from './tokens.js';
 import * as vehicles from './vehicles.js';
 
@@ -95,6 +96,9 @@ describe.each([
   ],
   ['notifications.inbox', () => notifications.listInbox(), 'GET', '/notifications'],
   ['notifications.get', () => notifications.getMessage('n1'), 'GET', '/notifications/n1'],
+  ['search.policies', () => search.searchPolicies('health'), 'POST', '/search/policies'],
+  ['search.ask', () => search.askPolicy('a-b', 'co-pay?'), 'POST', '/search/ask'],
+  ['search.examples', () => search.searchExamples(), 'GET', '/search/examples'],
 ])('%s', (_name, call, method, path) => {
   it(`calls ${method} ${path}`, async () => {
     await call();

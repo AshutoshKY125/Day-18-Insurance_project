@@ -1,0 +1,69 @@
+.card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.meta,
+.subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary {
+  margin: 0;
+}
+
+.reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.met {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.unmet {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.quote {
+  margin: var(--space-1) 0 0 var(--space-4);
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+
+.cite {
+  display: block;
+  color: var(--color-text-muted);
+  font-style: normal;
+  font-size: 0.8em;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
