@@ -17,6 +17,8 @@ test methods are accepted.
 | GET | `/api/v1/payments/methods` | user (gateway) | Test methods for the checkout screen |
 | GET | `/api/v1/payments/intents/{id}` | owner | Payment status |
 | POST | `/api/v1/payments/intents/{id}/confirm` | owner | Pay. Idempotent by state: a double click charges once |
+| GET | `/api/v1/payments/admin/stats` | **admin** | Payments by status, money captured, refunded, refund count |
+| GET | `/api/v1/payments/admin/payments` | **admin** | All payment intents (`?status=&q=&page=`) |
 | POST | `/api/v1/internal/payments/intents` | order-service + **Idempotency-Key** | Create an intent |
 | POST | `/api/v1/internal/payments/intents/{id}/cancel` | order-service | Cancel an unpaid intent |
 | POST | `/api/v1/internal/payments/intents/{id}/refunds` | order-service + **Idempotency-Key** | Full or partial refund |

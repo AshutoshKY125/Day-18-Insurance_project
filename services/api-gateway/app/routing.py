@@ -18,6 +18,7 @@ class AuthMode(StrEnum):
     PUBLIC = "public"  # no token needed; any token sent is ignored
     OPTIONAL = "optional"  # guests allowed; a valid token adds X-User-Id
     REQUIRED = "required"  # 401 without a valid token
+    ADMIN = "admin"  # 401 without a token, 403 unless the token's role is "admin"
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +63,10 @@ ROUTES: tuple[RouteRule, ...] = (
     # Own bucket: sharing "auth" would make payments and logins compete for one allowance.
     RouteRule("/api/v1/payments", "payments", AuthMode.REQUIRED, rate_limit="payment"),
     RouteRule("/api/v1/notifications", "notifications", AuthMode.REQUIRED),
+    # Admin back office. Services check the role again (defence in depth).
+    RouteRule("/api/v1/auth/admin", "auth", AuthMode.ADMIN),
+    RouteRule("/api/v1/orders/admin", "orders", AuthMode.ADMIN),
+    RouteRule("/api/v1/payments/admin", "payments", AuthMode.ADMIN),
     # Phase 11: smart search. Public; its own bucket because each call may use the LLM.
     RouteRule("/api/v1/search", "search", AuthMode.PUBLIC, rate_limit="ai"),
 )

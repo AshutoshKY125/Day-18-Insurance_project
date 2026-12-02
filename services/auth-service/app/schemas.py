@@ -91,3 +91,21 @@ class TokenPair(BaseModel):
 class AuthResponse(BaseModel):
     user: UserOut
     tokens: TokenPair
+
+
+# ------------------------------------------------------------------------- admin (back office)
+class RecentUser(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    role: str
+    created_at: datetime
+
+
+class UserStats(BaseModel):
+    users_total: int
+    customers: int
+    admins: int
+    active: int
+    new_last_7_days: int
+    recent: list[RecentUser]  # newest sign-ups first

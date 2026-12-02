@@ -6,7 +6,11 @@ import httpx
 from fastapi import Header, Request
 
 from app.config import Settings, get_settings
-from insurewise_common.fastapi_support import current_user_dependency, internal_key_guard
+from insurewise_common.fastapi_support import (
+    admin_user_dependency,
+    current_user_dependency,
+    internal_key_guard,
+)
 from insurewise_common.headers import IDEMPOTENCY_KEY_HEADER
 from insurewise_common.notifications import NotificationClient
 
@@ -36,3 +40,4 @@ def idempotency_key(
 
 require_internal_key = internal_key_guard(_key)
 require_user = current_user_dependency(_key)
+require_admin = admin_user_dependency(_key)

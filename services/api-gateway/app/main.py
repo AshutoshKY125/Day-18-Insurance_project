@@ -26,7 +26,7 @@ from app.rate_limit import RedisTokenBucketLimiter, TokenBucketLimiter
 from app.routing import AuthMode, match_route
 from app.security_headers import SecurityHeadersMiddleware
 from insurewise_common.circuit_breaker import CircuitBreaker
-from insurewise_common.errors import RateLimitedError
+from insurewise_common.errors import ForbiddenError, RateLimitedError
 from insurewise_common.fastapi_support import build_health_router, install_common
 from insurewise_common.http_clients import build_async_client
 from insurewise_common.logging_setup import configure_logging
@@ -134,8 +134,10 @@ def create_app(settings: Settings | None = None, *, redis_client: Any | None = N
         identity = None
         if rule.auth is not AuthMode.PUBLIC:
             identity = authenticate(request.headers.get("authorization"), settings)
-            if identity is None and rule.auth is AuthMode.REQUIRED:
+            if identity is None and rule.auth in (AuthMode.REQUIRED, AuthMode.ADMIN):
                 raise missing_token_error()
+            if rule.auth is AuthMode.ADMIN and identity is not None and identity.role != "admin":
+                raise ForbiddenError("Administrators only.", code="ADMIN_ONLY")
 
         body = await read_body_limited(request, settings.max_body_bytes)
         return await forward(

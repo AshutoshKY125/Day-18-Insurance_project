@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 
 from insurewise_common.errors import NotFoundError, RateLimitedError
 from insurewise_common.fastapi_support import (
+    admin_user_dependency,
     build_health_router,
     current_user_dependency,
     install_common,
@@ -59,6 +60,10 @@ def client() -> TestClient:
     @app.get("/me")
     async def me(user: CurrentUser = Depends(require_user)):
         return {"id": user.id, "role": user.role}
+
+    @app.get("/admin-only")
+    async def admin_only(user: CurrentUser = Depends(admin_user_dependency(lambda: KEY))):
+        return {"id": user.id}
 
     @app.get("/maybe-me")
     async def maybe_me(user: CurrentUser | None = Depends(optional_user)):
@@ -167,3 +172,15 @@ def test_optional_user(client):
     assert client.get("/maybe-me").json() == {"id": None}
     headers = {"X-User-Id": "3", "X-Internal-Key": KEY}
     assert client.get("/maybe-me", headers=headers).json() == {"id": 3}
+
+
+def test_admin_dependency_checks_the_role(client):
+    def call(role: str):
+        headers = {"X-User-Id": "3", "X-User-Role": role, "X-Internal-Key": KEY}
+        return client.get("/admin-only", headers=headers)
+
+    assert call("admin").json() == {"id": 3}
+    forbidden = call("customer")
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "ADMIN_ONLY"
+    assert client.get("/admin-only").status_code == 401

@@ -55,3 +55,21 @@ class MethodOut(BaseModel):
     id: str
     label: str
     outcome: str
+
+
+# ------------------------------------------------------------------------- admin (back office)
+class AdminIntentOut(IntentOut):
+    """A payment row for the back office: who paid and what for."""
+
+    customer_id: int
+    customer_name: str | None
+    description: str
+    succeeded_at: datetime | None
+
+
+class PaymentStats(BaseModel):
+    payments_total: int
+    by_status: dict[str, int]
+    captured_paise: int  # money received (succeeded, including later refunded ones)
+    refunded_paise: int
+    refunds_count: int

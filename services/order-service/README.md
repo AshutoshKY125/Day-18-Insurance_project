@@ -22,6 +22,9 @@ Each change is appended to the order's `history` (audit trail).
 | GET | `/api/v1/orders` · `/{id}` | user (owner) | My orders · one order with history, `next_action`, `can_cancel` |
 | POST | `/api/v1/orders/{id}/payment` | owner | Start or retry the payment (new intent per attempt) |
 | POST | `/api/v1/orders/{id}/cancel` | owner | Cancel before payment, or free-look cancel (30 days, health/term) with pro-rata refund |
+| GET | `/api/v1/orders/admin/stats` | **admin** | Dashboard: orders by status, policies issued, premium paid/refunded/net, 7-day trend (IST days) |
+| GET | `/api/v1/orders/admin/orders` · `/{id}` | **admin** | All customers' orders (`?status=&q=&page=`; `q` searches ref, policy no., buyer, product) · one order with buyer |
+| POST | `/api/v1/orders/admin/orders/{id}/cancel` | **admin** | Same rules as the customer's cancel (shared `cancel_order`); history notes "by an administrator" |
 | POST | `/api/v1/internal/payment-events` | **HMAC signature** | Webhook from payment-service (never exposed by the gateway) |
 
 Error codes: `IDEMPOTENCY_KEY_REUSED`, `AGE_MISMATCH`, `NOMINEE_REQUIRED`,

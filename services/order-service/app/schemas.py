@@ -106,3 +106,38 @@ class OrderListItem(BaseModel):
     total_display: str
     policy_number: str | None
     created_at: datetime
+
+
+# ------------------------------------------------------------------------- admin (back office)
+class AdminOrderItem(OrderListItem):
+    """One row of the back-office order table: the customer columns plus who bought it."""
+
+    user_id: int
+    buyer_name: str | None
+    buyer_email: str | None
+    insurer_name: str
+    category: str
+    total_premium_paise: int
+    refunded_paise: int
+
+
+class AdminOrderOut(OrderOut):
+    user_id: int
+    buyer_name: str | None
+    buyer_email: str | None
+
+
+class DayStat(BaseModel):
+    date: date
+    orders: int
+    revenue_paise: int
+
+
+class OrderStats(BaseModel):
+    orders_total: int
+    by_status: dict[str, int]
+    policies_issued: int
+    revenue_paise: int  # premiums collected (orders that were paid)
+    refunded_paise: int
+    net_revenue_paise: int
+    last_7_days: list[DayStat]

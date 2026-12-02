@@ -3,7 +3,11 @@
 from functools import lru_cache
 
 from app.config import Settings, get_settings
-from insurewise_common.fastapi_support import current_user_dependency, internal_key_guard
+from insurewise_common.fastapi_support import (
+    admin_user_dependency,
+    current_user_dependency,
+    internal_key_guard,
+)
 from insurewise_common.notifications import NotificationClient
 
 
@@ -31,3 +35,4 @@ require_internal_key = internal_key_guard(_internal_key)
 
 #: The logged-in user, as asserted by the gateway.
 require_user = current_user_dependency(_internal_key)
+require_admin = admin_user_dependency(_internal_key)

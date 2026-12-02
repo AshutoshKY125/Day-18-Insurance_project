@@ -16,6 +16,7 @@ at the same path.
 | POST | `/api/v1/auth/refresh` | public | Rotate refresh token → new pair | 200 `TokenPair` | 401 `INVALID_REFRESH_TOKEN`, `REFRESH_TOKEN_EXPIRED`, `REFRESH_TOKEN_REUSED` |
 | POST | `/api/v1/auth/logout` | public | Revoke a refresh token (idempotent) | 204 | — |
 | GET | `/api/v1/auth/me` | user (`X-User-Id`) | Current user's profile | 200 `UserOut` | 401, 404 `USER_NOT_FOUND` |
+| GET | `/api/v1/auth/admin/stats` | **admin** (`X-User-Role: admin`) | User counts and the 5 newest sign-ups | 200 `UserStats` | 401, 403 `ADMIN_ONLY` |
 | GET | `/api/v1/internal/users/{id}` | internal only | User lookup for other services | 200 `UserOut` | 404 |
 | GET | `/health`, `/ready` | none | Liveness / readiness | 200 / 503 | — |
 

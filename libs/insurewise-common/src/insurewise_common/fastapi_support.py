@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request, Security
+from fastapi import APIRouter, Depends, FastAPI, Request, Security
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -30,7 +30,13 @@ from insurewise_common.context import (
     sanitize_request_id,
     set_request_id,
 )
-from insurewise_common.errors import STATUS_TO_CODE, AppError, UnauthorizedError, error_body
+from insurewise_common.errors import (
+    STATUS_TO_CODE,
+    AppError,
+    ForbiddenError,
+    UnauthorizedError,
+    error_body,
+)
 from insurewise_common.headers import (
     INTERNAL_KEY_HEADER,
     REQUEST_ID_HEADER,
@@ -225,6 +231,22 @@ def current_user_dependency(
                 raise UnauthorizedError()
             return None
         verify_internal_key(internal_key, get_expected_key())
+        return user
+
+    return dependency
+
+
+def admin_user_dependency(get_expected_key: KeyProvider) -> Callable[..., CurrentUser]:
+    """Like ``current_user_dependency`` but 403 unless the gateway-asserted role is admin.
+
+    The gateway already blocks non-admins on ``/admin`` routes; checking again here means a
+    misconfigured route table can never expose back-office data (defence in depth).
+    """
+    require_user = current_user_dependency(get_expected_key)
+
+    def dependency(user: CurrentUser = Depends(require_user)) -> CurrentUser:
+        if not user.is_admin:
+            raise ForbiddenError("Administrators only.", code="ADMIN_ONLY")
         return user
 
     return dependency

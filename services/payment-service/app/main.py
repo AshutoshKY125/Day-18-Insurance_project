@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import require_internal_key
-from app.api.v1 import payments
+from app.api.v1 import admin, payments
 from app.config import Settings, get_settings
 from app.database import SessionLocal, engine
 from app.services.dispatcher import dispatch_pending
@@ -75,6 +75,7 @@ def create_app() -> FastAPI:
         build_health_router(settings.service_name, {"database": sqlalchemy_check(engine)})
     )
     api_v1 = APIRouter(prefix="/api/v1", dependencies=[Depends(require_internal_key)])
+    api_v1.include_router(admin.router)  # before payments.public: fixed paths first
     api_v1.include_router(payments.public)
     api_v1.include_router(payments.internal)
     app.include_router(api_v1)

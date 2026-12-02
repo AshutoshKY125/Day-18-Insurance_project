@@ -6,7 +6,7 @@ Run locally:  .\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8001 
 from fastapi import APIRouter, Depends, FastAPI
 
 from app.api.deps import require_internal_key
-from app.api.v1 import auth, internal
+from app.api.v1 import admin, auth, internal
 from app.config import get_settings
 from app.database import engine
 from insurewise_common.fastapi_support import build_health_router, install_common
@@ -37,6 +37,7 @@ def create_app() -> FastAPI:
 
     # Every versioned route requires the internal key (see app/api/deps.py).
     api_v1 = APIRouter(prefix="/api/v1", dependencies=[Depends(require_internal_key)])
+    api_v1.include_router(admin.router)  # before auth.router: fixed paths first
     api_v1.include_router(auth.router)
     api_v1.include_router(internal.router)
     app.include_router(api_v1)

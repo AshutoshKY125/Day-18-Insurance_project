@@ -184,8 +184,11 @@ def retry_payment(db: Session, user_id: int, public_id: str, clients: Clients) -
 
 
 def cancel(db: Session, user_id: int, public_id: str, clients: Clients, notify: Notify) -> Order:
-    order = _owned(db, user_id, public_id)
+    return cancel_order(db, _owned(db, user_id, public_id), clients, notify, by="the customer")
 
+
+def cancel_order(db: Session, order: Order, clients: Clients, notify: Notify, *, by: str) -> Order:
+    """Cancel before payment, or refund within free-look. One rule set for customers and admins."""
     if order.status == OrderStatus.ISSUED:
         # Free-look cancellation: refund FIRST, change state only if the money moved.
         until = policy.free_look_until(order.category, order.cover_start)
@@ -208,7 +211,7 @@ def cancel(db: Session, user_id: int, public_id: str, clients: Clients, notify: 
         _move(
             order,
             Trigger.FREE_LOOK_REFUND,
-            f"Free-look cancellation, refunded {format_inr(amount)}",
+            f"Free-look cancellation by {by}, refunded {format_inr(amount)}",
         )
         order.refunded_paise = amount
         order.cancelled_at = utcnow()
@@ -225,7 +228,7 @@ def cancel(db: Session, user_id: int, public_id: str, clients: Clients, notify: 
         )
         return order
 
-    _move(order, Trigger.CANCEL, "Cancelled by the customer before payment")
+    _move(order, Trigger.CANCEL, f"Cancelled by {by} before payment")
     order.cancelled_at = utcnow()
     db.commit()
     if order.payment_intent_id:

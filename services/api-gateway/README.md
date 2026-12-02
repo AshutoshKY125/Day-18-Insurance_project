@@ -36,6 +36,8 @@ upstream chose otherwise.
 | `/api/v1/orders` | orders | required | default |
 | `/api/v1/payments` | payments | required | payment (20/min) |
 | `/api/v1/notifications` | notifications | required | default |
+| `/api/v1/auth/admin` · `/orders/admin` · `/payments/admin` | auth · orders · payments | **admin**: 401 without a token, 403 `ADMIN_ONLY` unless the token's role is `admin` | default |
+| `/api/v1/search` | search | public | ai (30/min), 60 s timeout |
 
 Webhooks and service-only endpoints live under `/api/v1/internal/...` in each service. The
 gateway blocks every path containing an `internal` segment, so they are never reachable
