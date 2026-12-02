@@ -14,10 +14,25 @@ describe('Header', () => {
 
   it('shows account links and logs out', async () => {
     const { user, authValue } = renderPage(<Header />, { route: '/orders', auth: 'authenticated' });
+    await user.click(screen.getByText(/account menu/i).closest('summary'));
     expect(screen.getByRole('link', { name: 'My orders' })).toHaveAttribute('aria-current', 'page');
     await user.click(screen.getByRole('button', { name: /log out/i }));
     expect(authValue.logout).toHaveBeenCalledOnce();
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+  });
+
+  it('closes the account menu with Escape', async () => {
+    const { user } = renderPage(<Header />, { auth: 'authenticated' });
+    const summary = screen.getByText(/account menu/i).closest('summary');
+    await user.click(summary);
+    expect(summary.parentElement).toHaveAttribute('open');
+    await user.keyboard('{Escape}');
+    expect(summary.parentElement).not.toHaveAttribute('open');
+  });
+
+  it('shows the Admin link only to admins', () => {
+    renderPage(<Header />, { auth: 'authenticated', role: 'admin' });
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
   });
 
   it('has a menu button that reports whether the menu is open', async () => {

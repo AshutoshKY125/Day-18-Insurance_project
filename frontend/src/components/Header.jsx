@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/useAuth.js';
@@ -25,8 +25,33 @@ export function Header() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
-  // Close the mobile menu whenever the page changes.
-  useEffect(() => setMenuOpen(false), [pathname]);
+  const accountMenu = useRef(null);
+
+  // Close the mobile menu and the account menu whenever the page changes.
+  useEffect(() => {
+    setMenuOpen(false);
+    if (accountMenu.current) accountMenu.current.open = false;
+  }, [pathname]);
+
+  // A <details> menu stays open until toggled; also close it on an outside click or Escape.
+  useEffect(() => {
+    function close(event) {
+      const menu = accountMenu.current;
+      if (!menu?.open) return;
+      if (event.type === 'keydown' ? event.key === 'Escape' : !menu.contains(event.target)) {
+        menu.open = false;
+        if (event.type === 'keydown') menu.querySelector('summary')?.focus();
+      }
+    }
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, []);
+
+  const firstName = user?.full_name?.split(' ')[0] || 'Account';
 
   const navClass = ({ isActive }) => (isActive ? `${styles.link} ${styles.active}` : styles.link);
 
@@ -74,17 +99,38 @@ export function Header() {
           <ul className={`${styles.list} ${styles.account}`}>
             {status === 'authenticated' ? (
               <>
-                {ACCOUNT_LINKS.map((item) => (
-                  <li key={item.to}>
-                    <NavLink to={item.to} className={navClass}>
-                      {item.label}
+                {user?.role === 'admin' && (
+                  <li>
+                    <NavLink to="/admin" className={navClass}>
+                      Admin
                     </NavLink>
                   </li>
-                ))}
+                )}
                 <li>
-                  <button type="button" className={styles.linkButton} onClick={handleLogout}>
-                    Log out<span className="visually-hidden"> {user?.full_name}</span>
-                  </button>
+                  {/* <details> gives an accessible, keyboard-operable disclosure without JS. */}
+                  <details ref={accountMenu} className={styles.accountMenu}>
+                    <summary className={styles.summary}>
+                      <span className={styles.avatar} aria-hidden="true">
+                        {firstName.charAt(0).toUpperCase()}
+                      </span>
+                      {firstName}
+                      <span className="visually-hidden"> account menu</span>
+                    </summary>
+                    <ul className={styles.dropdown}>
+                      {ACCOUNT_LINKS.map((item) => (
+                        <li key={item.to}>
+                          <NavLink to={item.to} className={navClass}>
+                            {item.label}
+                          </NavLink>
+                        </li>
+                      ))}
+                      <li>
+                        <button type="button" className={styles.linkButton} onClick={handleLogout}>
+                          Log out<span className="visually-hidden"> {user?.full_name}</span>
+                        </button>
+                      </li>
+                    </ul>
+                  </details>
                 </li>
               </>
             ) : (

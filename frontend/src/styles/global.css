@@ -5,15 +5,17 @@
 
 :root {
   /* colour */
-  --color-bg: #f6f7f9;
+  --color-bg: #f5f7fa;
   --color-surface: #ffffff;
-  --color-surface-muted: #eef1f4;
-  --color-text: #17202a;
-  --color-text-muted: #55616e;
-  --color-border: #d5dbe1;
+  --color-surface-muted: #f0f3f6;
+  --color-text: #101828;
+  --color-text-muted: #526070;
+  --color-border: #dde3ea;
+  --color-border-strong: #c3ccd6;
   --color-primary: #0f766e;
   --color-primary-hover: #0b5e58;
   --color-primary-contrast: #ffffff;
+  --color-primary-soft: #e7f5f2; /* tinted backgrounds: active nav, hero, highlights */
   --color-focus: #2563eb;
 
   /* status colours: always paired with text or an icon, never the only signal */
@@ -35,7 +37,8 @@
   --font-size-lg: 1.125rem;
   --font-size-xl: 1.5rem;
   --font-size-2xl: 2rem;
-  --line-height: 1.55;
+  --line-height: 1.6;
+  --font-weight-heading: 750;
 
   /* spacing scale (4 px grid) */
   --space-1: 0.25rem;
@@ -47,25 +50,30 @@
   --space-8: 3rem;
 
   /* shape */
-  --radius-sm: 6px;
-  --radius: 10px;
-  --radius-lg: 16px;
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 5%);
+  --shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 2px 8px rgb(16 24 40 / 6%);
+  --shadow-lg: 0 4px 6px rgb(16 24 40 / 4%), 0 12px 24px rgb(16 24 40 / 10%);
+  --transition: 150ms ease;
 
   --content-width: 72rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #0f1419;
-    --color-surface: #182029;
-    --color-surface-muted: #212b36;
-    --color-text: #e6eaef;
+    --color-bg: #0d1217;
+    --color-surface: #161e27;
+    --color-surface-muted: #1f2933;
+    --color-text: #e8edf2;
     --color-text-muted: #a3adb8;
-    --color-border: #34404c;
+    --color-border: #2c3844;
+    --color-border-strong: #3d4a57;
     --color-primary: #2dd4bf;
     --color-primary-hover: #5eead4;
     --color-primary-contrast: #062925;
+    --color-primary-soft: #0f2e2b;
     --color-focus: #60a5fa;
     --color-danger: #fca5a5;
     --color-danger-bg: #3b1513;
@@ -76,7 +84,9 @@
     --color-info: #93c5fd;
     --color-info-bg: #13244a;
     --color-neutral-bg: #26313c;
-    --shadow: 0 1px 3px rgb(0 0 0 / 40%);
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+    --shadow: 0 1px 3px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 25%);
+    --shadow-lg: 0 8px 24px rgb(0 0 0 / 45%);
   }
 }
 
@@ -98,6 +108,13 @@ body {
   font-family: var(--font-sans);
   font-size: var(--font-size-base);
   line-height: var(--line-height);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizelegibility;
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-text);
 }
 
 h1,
@@ -106,10 +123,13 @@ h3,
 h4 {
   line-height: 1.25;
   margin: 0 0 var(--space-3);
+  font-weight: var(--font-weight-heading);
+  letter-spacing: -0.015em;
 }
 
 h1 {
-  font-size: var(--font-size-2xl);
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.25rem);
+  letter-spacing: -0.025em;
 }
 
 h2 {
@@ -155,6 +175,22 @@ textarea {
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   min-height: 2.75rem; /* 44 px touch target */
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-border-strong);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 input[type='checkbox'],

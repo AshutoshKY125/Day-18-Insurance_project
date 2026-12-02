@@ -7,7 +7,12 @@
 .inner {
   max-width: var(--content-width);
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4);
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.inner strong {
+  color: var(--color-text);
 }
 
 .muted {

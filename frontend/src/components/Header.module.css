@@ -1,5 +1,6 @@
 .header {
-  background: var(--color-surface);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
@@ -62,9 +63,13 @@
   min-height: 2.75rem;
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
-  color: var(--color-text);
+  color: var(--color-text-muted);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
 }
 
 .linkButton {
@@ -79,13 +84,82 @@
   color: var(--color-text);
 }
 
-/* Current page: bold + underline, so it isn't signalled by colour alone. */
-.active {
+/* Current page: tinted pill + bold + underline, so it isn't signalled by colour alone. */
+.active,
+.active:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   font-weight: 700;
   text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-decoration-color: var(--color-primary);
+  text-decoration-thickness: 2px;
   text-underline-offset: 6px;
+}
+
+/* Account menu: a <details> disclosure that drops down on wide screens. */
+.accountMenu {
+  position: relative;
+}
+
+.summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary::after {
+  content: '▾';
+  color: var(--color-text-muted);
+  font-size: 0.8em;
+}
+
+.summary:hover {
+  background: var(--color-surface-muted);
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-2));
+  min-width: 12rem;
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+
+.dropdown .link,
+.dropdown .linkButton {
+  width: 100%;
+  justify-content: flex-start;
 }
 
 .cta {
@@ -144,6 +218,13 @@
   .account {
     border-top: 1px solid var(--color-border);
     padding-top: var(--space-2);
+  }
+
+  .dropdown {
+    position: static;
+    box-shadow: none;
+    border: 0;
+    padding: var(--space-1) 0 0 var(--space-4);
   }
 
   .cta {

@@ -6,6 +6,14 @@ import styles from './HomePage.module.css';
 
 const FEATURES = [
   {
+    to: '/smart-search',
+    icon: '🔎',
+    title: 'Search in plain English',
+    text: 'Describe what you need, like "cover for my parents under 25k with no co-pay". Every match is explained with the exact brochure lines.',
+    action: 'Try smart search',
+    featured: true,
+  },
+  {
     to: '/policy-decoder',
     icon: '📄',
     title: 'Decode your policy',
@@ -40,6 +48,7 @@ export function HomePage() {
   return (
     <>
       <section className={styles.hero} aria-labelledby="hero-title">
+        <p className={styles.eyebrow}>Health · Motor · Term life</p>
         <h1 id="hero-title" className={styles.title}>
           Insurance, explained plainly.
         </h1>
@@ -49,8 +58,8 @@ export function HomePage() {
         </p>
         <div className={styles.actions}>
           <Button to="/planner">Plan my cover</Button>
-          <Button to="/policy-decoder" variant="secondary">
-            Decode a policy PDF
+          <Button to="/smart-search" variant="secondary">
+            Search in plain English
           </Button>
         </div>
       </section>
@@ -61,7 +70,7 @@ export function HomePage() {
         </h2>
         <ul className={styles.grid}>
           {FEATURES.map((f) => (
-            <li key={f.to} className={styles.feature}>
+            <li key={f.to} className={`${styles.feature} ${f.featured ? styles.featured : ''}`}>
               <span className={styles.icon} aria-hidden="true">
                 {f.icon}
               </span>

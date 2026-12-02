@@ -1,14 +1,31 @@
 .hero {
-  padding: var(--space-6) 0 var(--space-8);
-  max-width: 44rem;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-6);
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 85% 15%, var(--color-primary-soft), transparent 55%),
+    linear-gradient(180deg, var(--color-surface), var(--color-surface-muted));
+  box-shadow: var(--shadow-sm);
+}
+
+.eyebrow {
+  margin-bottom: var(--space-2);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .title {
-  font-size: clamp(2rem, 5vw, 3rem);
-  letter-spacing: -0.02em;
+  max-width: 40rem;
+  font-size: clamp(2rem, 1.2rem + 3.5vw, 3.25rem);
+  letter-spacing: -0.03em;
 }
 
 .lead {
+  max-width: 40rem;
   font-size: var(--font-size-lg);
   color: var(--color-text-muted);
 }
@@ -29,26 +46,68 @@
   gap: var(--space-4);
 }
 
+/* Wide screens: 3 columns, the featured card spans two (2 + 3 layout, no orphan card). */
+@media (min-width: 56rem) {
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .featured {
+    grid-column: span 2;
+    background:
+      radial-gradient(circle at 100% 0%, var(--color-primary-soft), transparent 60%),
+      var(--color-surface);
+  }
+}
+
 .feature {
   display: flex;
   flex-direction: column;
+  height: 100%;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   padding: var(--space-5);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--transition),
+    border-color var(--transition),
+    transform var(--transition);
+}
+
+.feature:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+.feature h3 {
+  font-size: var(--font-size-lg);
 }
 
 .feature p {
   color: var(--color-text-muted);
+  font-size: 0.95rem;
   flex: 1;
 }
 
 .icon {
-  font-size: 2rem;
-  margin-bottom: var(--space-2);
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  font-size: 1.4rem;
 }
 
 .link {
   font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding: var(--space-6) var(--space-4);
+  }
 }
