@@ -122,6 +122,7 @@ Details: [ADR 0014](docs/adr/0014-containers-postgres-redis.md).
 
 | What | Where |
 |------|-------|
+| **Getting started and testing guide**: every step from an empty machine, then how to use and test each service | [docs/getting-started.md](docs/getting-started.md) · as a 10-page PDF: `.\scripts\build-study-pdf.ps1 -Document docs\getting-started.md` |
 | **Study guide**: one chapter per build phase, every file explained, with primers and quizzes | [docs/study/](docs/study/) · build the PDF: `.\scripts\build-study-pdf.ps1` |
 | Architecture and the reasons behind each decision | [docs/architecture.md](docs/architecture.md) · [docs/adr/](docs/adr/) |
 | API contracts (OpenAPI) | [docs/api/](docs/api/) · regenerate: `.\scripts\export-openapi.ps1` |

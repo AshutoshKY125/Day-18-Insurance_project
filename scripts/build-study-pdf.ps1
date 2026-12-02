@@ -13,10 +13,14 @@
     .\scripts\build-study-pdf.ps1
 .EXAMPLE
     .\scripts\build-study-pdf.ps1 -NoSource     # chapters only: a quick preview
+.EXAMPLE
+    .\scripts\build-study-pdf.ps1 -Document docs\getting-started.md   # one standalone PDF
 #>
 [CmdletBinding()]
 param(
-    [switch]$NoSource
+    [switch]$NoSource,
+    # Print only this Markdown file (with a cover listing its sections), next to it as .pdf.
+    [string]$Document
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,5 +44,10 @@ Write-Ok 'tools ready'
 Write-Step 'Building the study PDF (two passes; a few minutes)'
 $pyArgs = @((Join-Path $PSScriptRoot 'build_study_pdf.py'))
 if ($NoSource) { $pyArgs += '--no-source' }
-Invoke-Native { & $python @pyArgs } 'Building the study PDF'
-Write-Ok "open: $(Join-Path $RepoRoot 'docs\InsureWise-Study-Guide.pdf')"
+if ($Document) { $pyArgs += @('--document', (Resolve-Path $Document).Path) }
+Invoke-Native { & $python @pyArgs } 'Building the PDF'
+if ($Document) {
+    Write-Ok "open: $([IO.Path]::ChangeExtension((Resolve-Path $Document).Path, '.pdf'))"
+} else {
+    Write-Ok "open: $(Join-Path $RepoRoot 'docs\InsureWise-Study-Guide.pdf')"
+}

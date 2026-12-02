@@ -62,12 +62,13 @@ MD_CONFIG = {"codehilite": {"css_class": "hl", "guess_lang": False}}
 
 PAPER = {"paperWidth": 8.27, "paperHeight": 11.69}  # A4 in inches
 MARGINS = {"marginTop": 0.55, "marginBottom": 0.65, "marginLeft": 0.6, "marginRight": 0.6}
-FOOTER = (
+FOOTER_TEMPLATE = (
     '<div style="font-size:7.5px;width:100%;padding:0 0.6in;color:#6b7280;'
     'font-family:Segoe UI,Arial,sans-serif;display:flex;justify-content:space-between">'
-    "<span>InsureWise Study Guide</span>"
+    "<span>{title}</span>"
     '<span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>'
 )
+FOOTER = FOOTER_TEMPLATE.format(title="InsureWise Study Guide")
 
 
 # --------------------------------------------------------------------------- collecting
@@ -480,13 +481,13 @@ class HeadlessBrowser:
                 raise RuntimeError("the page did not finish loading within 300 s")
             time.sleep(0.5)
 
-    def print_pdf(self, target: Path) -> None:
+    def print_pdf(self, target: Path, footer: str = FOOTER) -> None:
         result = self.call(
             "Page.printToPDF",
             printBackground=True,
             displayHeaderFooter=True,
             headerTemplate="<span></span>",
-            footerTemplate=FOOTER,
+            footerTemplate=footer,
             generateDocumentOutline=True,  # PDF bookmarks from the headings
             generateTaggedPDF=True,  # structure for screen readers
             transferMode="ReturnAsStream",  # hundreds of pages: read in chunks
@@ -560,16 +561,70 @@ def match_pages(entries, outline) -> list[int | None]:
     return pages
 
 
+# --------------------------------------------------------------------------- one document
+def build_single(source: Path, output: Path, browser_path: str | None) -> None:
+    """Print ONE Markdown file (e.g. docs/getting-started.md) as a standalone PDF, with the
+    same styling, highlighting and diagrams as the study guide: a cover page listing the
+    document's sections (taken from its headings), then the document."""
+    doc = Doc(path=source.resolve(), doc_id="doc-" + slug(source.name), part=1)
+    convert_markdown(doc, {}, {})
+    body = doc.html
+    # The document's own "##" sections are <h3> after demotion: they become the cover's list.
+    sections = re.findall(r'<h3 id="([^"]+)">(.*?)</h3>', body)
+    items = "".join(
+        f'<li class="toc-doc"><a href="#{anchor}">{title}</a></li>' for anchor, title in sections
+    )
+    title, _, subtitle = doc.title.partition(" — ")
+    cover = (
+        '<section class="cover"><p class="logo">✓ InsureWise</p>'
+        f'<h1 class="title">{html.escape(subtitle or title)}</h1>'
+        '<p class="subtitle">From an empty Windows machine to a running, tested system.</p>'
+        f'<nav class="toc" style="break-before:auto"><ol>{items}</ol></nav>'
+        f'<p class="stats">Generated {date.today().strftime("%d %B %Y").lstrip("0")}</p>'
+        "</section>"
+    )
+    css = HtmlFormatter(cssclass="hl").get_style_defs(".hl") + "\n"
+    css += (TOOLS / "style.css").read_text(encoding="utf-8")
+    page = BUILD_DIR / f"{source.stem}.html"
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    page.write_text(
+        '<!doctype html><html lang="en-IN"><head><meta charset="utf-8">'
+        f"<title>{html.escape(doc.title)}</title><style>{css}</style>"
+        f'<script src="{MERMAID_JS.as_uri()}"></script></head><body>'
+        f'{cover}<section class="doc">{body}</section>'
+        "<script>mermaid.initialize({startOnLoad:false, theme:'neutral'});"
+        "window.mermaidDone = mermaid.run({querySelector:'pre.mermaid'});</script>"
+        "</body></html>",
+        encoding="utf-8",
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    browser = HeadlessBrowser(find_browser(browser_path))
+    try:
+        browser.open(page.as_uri())
+        browser.evaluate("window.mermaidDone", await_promise=True)
+        browser.print_pdf(output, footer=FOOTER_TEMPLATE.format(title=html.escape(doc.title)))
+    finally:
+        browser.close()
+    print(f"wrote {output} ({len(PdfReader(output).pages)} pages)")
+
+
 # --------------------------------------------------------------------------- main
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the InsureWise study PDF.")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--browser", help="path to msedge.exe or chrome.exe")
     parser.add_argument("--no-source", action="store_true", help="skip Part IV (quick preview)")
+    parser.add_argument(
+        "--document", type=Path, help="print only this Markdown file (standalone PDF)"
+    )
     args = parser.parse_args()
 
     if not MERMAID_JS.exists():
         raise SystemExit("mermaid is missing: run scripts\\build-study-pdf.ps1 (it runs npm ci)")
+    if args.document:
+        output = args.output if args.output != DEFAULT_OUTPUT else args.document.with_suffix(".pdf")
+        build_single(args.document, output, args.browser)
+        return
 
     started = time.monotonic()
     docs = collect_documents()
