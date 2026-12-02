@@ -208,3 +208,30 @@ class QuoteResponse(BaseModel):
     total_premium_display: str
     quoted_at: datetime
     valid_until: datetime
+
+
+# ------------------------------------------------------------------------------ brochure
+class BrochureLineOut(BaseModel):
+    n: int = Field(description="Line number within the brochure (1-based), for citations.")
+    text: str
+    keys: list[str] = Field(description="Fact keys this line states (links evidence to facts).")
+
+
+class BrochureSectionOut(BaseModel):
+    title: str
+    lines: list[BrochureLineOut]
+
+
+class BrochureOut(BaseModel):
+    """A policy brochure generated from the product's structured data (ADR 0018)."""
+
+    product_slug: str
+    product_name: str
+    insurer_name: str
+    category: Category
+    plan_type: str
+    indicative_premium_paise: int
+    claim_settlement_ratio_bps: int
+    facts: dict[str, Any] = Field(description="Structured facts the brochure states.")
+    sections: list[BrochureSectionOut]
+    content_hash: str

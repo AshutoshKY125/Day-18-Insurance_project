@@ -30,6 +30,7 @@ def create_app() -> FastAPI:
 
     api_v1 = APIRouter(prefix="/api/v1", dependencies=[Depends(require_internal_key)])
     api_v1.include_router(catalogue.router)
+    api_v1.include_router(catalogue.internal_router)
     app.include_router(api_v1)
     return app
 

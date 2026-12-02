@@ -115,3 +115,8 @@ def product_counts_by_category(db: Session) -> dict[str, int]:
         .group_by(Product.category)
     )
     return {category: count for category, count in db.execute(stmt)}
+
+
+def all_products(db: Session) -> list[Product]:
+    """Every product with its insurer (for brochure indexing)."""
+    return list(db.scalars(_product_query(ProductFilters()).order_by(Product.id)))

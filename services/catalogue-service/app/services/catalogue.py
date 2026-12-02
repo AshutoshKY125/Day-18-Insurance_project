@@ -6,6 +6,7 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app.domain.brochure import build_brochure
 from app.domain.enums import (
     CATEGORY_LABELS,
     PLAN_TYPE_LABELS,
@@ -26,6 +27,9 @@ from app.models import Insurer, Product
 from app.repositories import catalogue as repo
 from app.repositories.catalogue import ProductFilters
 from app.schemas import (
+    BrochureLineOut,
+    BrochureOut,
+    BrochureSectionOut,
     CategoryInfo,
     CompareResponse,
     CompareRow,
@@ -328,3 +332,48 @@ def list_categories(db: Session) -> list[CategoryInfo]:
         )
         for category in Category
     ]
+
+
+# ------------------------------------------------------------------------------ brochures
+def _brochure_out(view: ProductView) -> BrochureOut:
+    p = view.product
+    brochure = build_brochure(
+        slug=p.slug,
+        name=p.name,
+        insurer=view.insurer.name,
+        category=p.category,
+        plan_type=p.plan_type,
+        features=view.features,
+        min_cover_paise=p.min_cover_paise,
+        max_cover_paise=p.max_cover_paise,
+        min_entry_age=p.min_entry_age,
+        max_entry_age=p.max_entry_age,
+        description=p.description,
+    )
+    sections, n = [], 0
+    for section in brochure.sections:
+        lines = []
+        for line in section.lines:
+            n += 1
+            lines.append(BrochureLineOut(n=n, text=line.text, keys=list(line.keys)))
+        sections.append(BrochureSectionOut(title=section.title, lines=lines))
+    return BrochureOut(
+        product_slug=p.slug,
+        product_name=p.name,
+        insurer_name=view.insurer.name,
+        category=Category(p.category),
+        plan_type=p.plan_type,
+        indicative_premium_paise=p.indicative_premium_paise,
+        claim_settlement_ratio_bps=view.insurer.claim_settlement_ratio_bps,
+        facts=brochure.facts,
+        sections=sections,
+        content_hash=brochure.content_hash(),
+    )
+
+
+def get_brochure(db: Session, slug: str) -> BrochureOut:
+    return _brochure_out(_get_view(db, slug))
+
+
+def list_brochures(db: Session) -> list[BrochureOut]:
+    return [_brochure_out(ProductView.of(p)) for p in repo.all_products(db)]

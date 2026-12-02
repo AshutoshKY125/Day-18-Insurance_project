@@ -14,6 +14,7 @@ from app.database import get_db
 from app.domain.enums import Category, PlanType
 from app.repositories.catalogue import ProductFilters
 from app.schemas import (
+    BrochureOut,
     CategoryInfo,
     CompareResponse,
     InsurerOut,
@@ -91,6 +92,27 @@ def products(
 def product(slug: str, db: DbDep, response: Response, settings: SettingsDep) -> ProductDetail:
     _cacheable(response, settings)
     return service.get_product(db, slug)
+
+
+@router.get(
+    "/products/{slug}/brochure",
+    response_model=BrochureOut,
+    summary="The product's brochure: sections, numbered lines and the facts they state",
+)
+def brochure(slug: str, db: DbDep, response: Response, settings: SettingsDep) -> BrochureOut:
+    _cacheable(response, settings)
+    return service.get_brochure(db, slug)
+
+
+# Used by policy-search-service to build its index. Under /internal/: never exposed by the gateway.
+internal_router = APIRouter(prefix="/internal/catalogue", tags=["internal"])
+
+
+@internal_router.get(
+    "/brochures", response_model=list[BrochureOut], summary="All brochures with content hashes"
+)
+def all_brochures(db: DbDep) -> list[BrochureOut]:
+    return service.list_brochures(db)
 
 
 @router.get("/compare", response_model=CompareResponse, summary="Compare 2-4 products side by side")
