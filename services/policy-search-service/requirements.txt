@@ -1,0 +1,9 @@
+# Runtime dependencies, pinned. The shared library is installed separately.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+# Local vector store; its built-in ONNX MiniLM model is the free local embedding fallback.
+chromadb==1.5.9
+# OpenAI-compatible client for Azure AI Foundry (/openai/v1 endpoint).
+openai==3.62.2

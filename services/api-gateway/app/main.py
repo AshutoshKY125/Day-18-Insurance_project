@@ -49,6 +49,7 @@ def build_limiters(settings: Settings, redis_client: Any | None) -> dict[str, An
         "auth": settings.rate_limit_auth_per_minute,
         "lookup": settings.rate_limit_lookup_per_minute,
         "upload": settings.rate_limit_upload_per_minute,
+        "ai": settings.rate_limit_ai_per_minute,
         "payment": settings.rate_limit_payment_per_minute,
     }
     if redis_client is None:

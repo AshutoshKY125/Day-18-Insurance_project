@@ -29,6 +29,7 @@ htmlcov/
 *.db-wal
 *.db-shm
 outbox/
+services/policy-search-service/data/
 uploads/
 .run/
 logs/

@@ -38,6 +38,8 @@ $gateway = "http://${HostName}:8000"
 
 Write-Step 'Every service is ready (database reachable)'
 foreach ($svc in $Services) {
+    # A service without a Dockerfile is not in docker-compose.yml yet (policy-search-service).
+    if (-not (Test-Path (Join-Path $RepoRoot "services\$($svc.Name)\Dockerfile"))) { continue }
     $path = if ($svc.Name -eq 'api-gateway') { '/health' } else { '/ready' }
     Assert-Check $svc.Name { $null = Invoke-RestMethod "http://${HostName}:$($svc.Port)$path" -TimeoutSec 5 }
 }

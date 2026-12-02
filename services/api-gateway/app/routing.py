@@ -62,6 +62,8 @@ ROUTES: tuple[RouteRule, ...] = (
     # Own bucket: sharing "auth" would make payments and logins compete for one allowance.
     RouteRule("/api/v1/payments", "payments", AuthMode.REQUIRED, rate_limit="payment"),
     RouteRule("/api/v1/notifications", "notifications", AuthMode.REQUIRED),
+    # Phase 11: smart search. Public; its own bucket because each call may use the LLM.
+    RouteRule("/api/v1/search", "search", AuthMode.PUBLIC, rate_limit="ai"),
 )
 
 #: Path segments that must never be reachable from outside, whatever the table says.

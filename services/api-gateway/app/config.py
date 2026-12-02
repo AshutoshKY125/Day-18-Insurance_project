@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     order_service_url: str = "http://127.0.0.1:8006"
     payment_service_url: str = "http://127.0.0.1:8007"
     notification_service_url: str = "http://127.0.0.1:8008"
+    search_service_url: str = "http://127.0.0.1:8009"
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -54,11 +55,14 @@ class Settings(BaseSettings):
     rate_limit_lookup_per_minute: int = Field(default=30, ge=1)
     rate_limit_upload_per_minute: int = Field(default=10, ge=1)
     rate_limit_payment_per_minute: int = Field(default=20, ge=1)
+    rate_limit_ai_per_minute: int = Field(default=30, ge=1)
 
     upstream_timeout_seconds: float = Field(default=10.0, gt=0)
     # PDF analysis is CPU-heavy and may queue behind other uploads (see the analyser's
     # concurrency gate), so it gets a longer budget than quick lookups.
     analyzer_timeout_seconds: float = Field(default=30.0, gt=0)
+    # Smart search may make two LLM calls (understanding + summaries) per request.
+    search_timeout_seconds: float = Field(default=60.0, gt=0)
     # 12 MiB: room for a 10 MB policy PDF plus multipart overhead (Phase 4).
     max_body_bytes: int = Field(default=12 * 1024 * 1024, ge=1024)
 
@@ -80,14 +84,14 @@ class Settings(BaseSettings):
             "orders": self.order_service_url,
             "payments": self.payment_service_url,
             "notifications": self.notification_service_url,
+            "search": self.search_service_url,
         }
 
     def upstream_timeout(self, name: str) -> float:
         """Read/write timeout per upstream: one slow service gets a bigger budget without
         making every other call wait longer before failing."""
-        return (
-            self.analyzer_timeout_seconds if name == "analyzer" else self.upstream_timeout_seconds
-        )
+        slow = {"analyzer": self.analyzer_timeout_seconds, "search": self.search_timeout_seconds}
+        return slow.get(name, self.upstream_timeout_seconds)
 
 
 @lru_cache
