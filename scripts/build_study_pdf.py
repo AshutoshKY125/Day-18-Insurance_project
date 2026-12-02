@@ -107,6 +107,8 @@ def collect_documents() -> list[Doc]:
             2,
             [
                 REPO / "docs" / "architecture.md",
+                REPO / "docs" / "smart-search" / "architecture.md",
+                REPO / "docs" / "smart-search" / "plan.md",
                 *sorted((REPO / "docs" / "adr").glob("[0-9]*.md")),
                 REPO / "CLAUDE.md",
                 REPO / "SKILLS.md",

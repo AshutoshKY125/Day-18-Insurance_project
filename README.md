@@ -1,7 +1,7 @@
 # InsureWise
 
 **Insurance, explained plainly.** A consumer insurance platform for the Indian market, built
-as **nine Python microservices and a React frontend**, written to production conventions as a
+as **ten Python microservices and a React frontend**, written to production conventions as a
 learning project, with a study guide of about 600 pages that explains every file.
 
 | Check a vehicle's insurance | Browse and compare policies |
@@ -16,12 +16,15 @@ learning project, with a study guide of about 600 pages that explains every file
 | 📄 **Policy decoder:** upload a health or motor policy PDF and see the waiting periods, co-pays, room-rent caps, exclusions and deadlines buried in it, scored by severity, with the exact sentence as evidence | optional (saves history) | policy-analyzer (offline rule engine, no AI API) |
 | 🚗 **Vehicle check:** insurance status of any car or bike by registration number (`MH12AB1234`) | no | vehicle-status (Flask) |
 | 🧮 **Cover planner:** "how much insurance do I actually need?" for term life, health and motor, in plain language with the maths shown | optional (saves plans) | coverage-advisor |
+| 🔎 **Smart search (RAG):** describe what you need in plain English ("cover for my parents under 25k, no co-pay"); each result says what it meets and what it doesn't, quoting the exact brochure lines, and you can ask follow-up questions answered only from that policy's brochure | no | policy-search (Azure AI Foundry, optional; local Chroma vectors) |
 | 🛒 **Buy a policy:** browse, compare, get a live quote, pay (simulated), get the policy issued and emailed, cancel within the free-look period for a pro-rata refund | to buy | catalogue, order, payment, notification |
 
 All insurers, products, vehicles and people are **fictional**, and payments are **simulated**: no
 real money or card data is ever involved.
 
 ## Architecture
+
+![InsureWise complete architecture: users and security, gateway, ten microservices, data layer, RAG pipeline, purchase flow, integrations, CI/CD and observability](docs/images/architecture.png)
 
 ```mermaid
 flowchart LR
@@ -35,18 +38,55 @@ flowchart LR
     GW --> ORD[order]
     GW --> PAY[payment]
     GW --> NOTI[notification]
+    GW --> PS[policy-search<br/>RAG]
     CA --> CAT
     ORD --> CAT
     ORD --> PAY
     PAY -->|signed webhook| ORD
     ORD -.-> NOTI
     PAY -.-> NOTI
+    PS -->|brochures| CAT
+    PS --- VEC[(Chroma vectors)]
+    PS -.->|optional| AI[Azure AI Foundry]
 ```
 
-Each service owns its database (SQLite locally, PostgreSQL in Docker), talks to others only over
-HTTP with timeouts, and logs JSON with a request id that follows a request across services.
-Details: [docs/architecture.md](docs/architecture.md) and 15
+| Layer | What is in it |
+|-------|---------------|
+| **Clients** | React 18 + Vite SPA (port 5173; nginx in Docker). Talks only to the gateway. |
+| **Edge** | `api-gateway` (8000): JWT check, routing table, per-bucket rate limits (Redis in Docker), CORS, CSP, request ids, per-upstream timeouts. `/internal` paths are never exposed. |
+| **Services** | auth 8001 · catalogue 8002 · policy-analyzer 8003 · vehicle-status 8004 (Flask) · coverage-advisor 8005 · order 8006 · payment 8007 · notification 8008 (Flask) · policy-search 8009. Each has its own venv, config, database, migrations, tests and README. |
+| **Data** | Database per service: SQLite files locally, PostgreSQL 17 (one database and login per service) in Docker. Redis 8 for rate limits. Chroma + a JSON facts store for search (derived, rebuildable). |
+| **AI / RAG** | Brochures generated from catalogue facts → section chunks → embeddings (local MiniLM, or Foundry) → Chroma → facts-first ranking → Azure AI Foundry (gpt-4.1) for query understanding, summaries and cited answers. Every model claim is verified against brochure lines; without the model it runs in "basic" mode. |
+| **Integrations** | Azure AI Foundry (live, optional) · Azure AI Search (planned adapter) · payment gateway (mock) · email/SMS (simulated to an outbox) · vehicle registry (synthetic). |
+| **DevOps** | GitHub Actions (Windows PowerShell 5.1 + Ubuntu Docker job), multi-stage non-root images, Docker Compose, JSON logs with request ids, `/health` + `/ready`, `status.ps1`, end-to-end `smoke-test.ps1`. |
+
+Each service owns its database, talks to others only over HTTP with timeouts, and logs JSON
+with a request id that follows a request across services. Details:
+[docs/architecture.md](docs/architecture.md), the smart-search design in
+[docs/smart-search/architecture.md](docs/smart-search/architecture.md), and 18
 [Architecture Decision Records](docs/adr/).
+
+The picture above is rendered from [docs/images/architecture.html](docs/images/architecture.html).
+After editing it, re-render with Edge:
+
+```powershell
+$edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"; $html = (Resolve-Path docs\images\architecture.html).Path; & $edge --headless=new --hide-scrollbars --force-device-scale-factor=1.5 --window-size=1600,856 "--screenshot=$PWD\docs\images\architecture.png" "file:///$html"
+```
+
+### Turning on the AI for smart search
+
+Optional; without it smart search still works in "basic" mode. Add to the repo-root `.env`
+(never commit it), then restart policy-search-service:
+
+```text
+AZURE_FOUNDRY_ENDPOINT=https://<resource>.services.ai.azure.com/
+AZURE_FOUNDRY_API_KEY=<key from the Foundry portal>
+AZURE_FOUNDRY_MODEL=<deployment name, e.g. gpt-4.1>
+```
+
+Any Foundry URL for the resource works (the service rewrites it to the OpenAI-compatible
+`/openai/v1/` base). The model value must be the **deployment name** shown under the
+deployments list, not the catalogue model id.
 
 ### Production patterns you can study here
 
@@ -60,12 +100,13 @@ Details: [docs/architecture.md](docs/architecture.md) and 15
   Redis-backed rate limits that fall back to local buckets when Redis is down.
 - **Frontend:** one API client with timeouts and single-flight token refresh, exact rupee/paise
   arithmetic, accessibility enforced by lint (jsx-a11y), responsive down to 360 px.
-- **Quality:** 719 automated tests (605 pytest, 114 Vitest + Testing Library), a 70-check
+- **Quality:** 750+ automated tests (pytest, plus Vitest + Testing Library), a 70-check
   end-to-end smoke test, ruff, ESLint, Prettier, GitHub Actions CI.
 
 ## Tech stack
 
 Python 3.12+ · FastAPI · Flask · Pydantic v2 · SQLAlchemy 2 + Alembic · httpx · pypdf ·
+ChromaDB · Azure AI Foundry (OpenAI SDK) ·
 React 18 + Vite · CSS Modules · React Router · PostgreSQL 17 · Redis 8 · nginx · Docker Compose ·
 pytest · Vitest · ruff · ESLint · Prettier · GitHub Actions. All commands are **Windows
 PowerShell**.
@@ -122,7 +163,7 @@ Details: [ADR 0014](docs/adr/0014-containers-postgres-redis.md).
 
 | What | Where |
 |------|-------|
-| **Getting started and testing guide**: every step from an empty machine, then how to use and test each service | [docs/getting-started.md](docs/getting-started.md) · as a 10-page PDF: `.\scripts\build-study-pdf.ps1 -Document docs\getting-started.md` |
+| **Getting started and testing guide**: every step from an empty machine, then how to use and test each service | [docs/getting-started.md](docs/getting-started.md) · as a 12-page PDF: `.\scripts\build-study-pdf.ps1 -Document docs\getting-started.md` |
 | **Study guide**: one chapter per build phase, every file explained, with primers and quizzes | [docs/study/](docs/study/) · build the PDF: `.\scripts\build-study-pdf.ps1` |
 | Architecture and the reasons behind each decision | [docs/architecture.md](docs/architecture.md) · [docs/adr/](docs/adr/) |
 | API contracts (OpenAPI) | [docs/api/](docs/api/) · regenerate: `.\scripts\export-openapi.ps1` |

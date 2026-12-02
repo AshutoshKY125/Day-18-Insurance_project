@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>InsureWise Architecture</title>
+<!-- Source of docs/images/architecture.png. Re-render: see README.md, "Architecture". -->
+<style>
+  :root {
+    --navy: #13294b; --teal: #0f766e; --teal-bg: #e6f4f2; --blue-bg: #eaf1fb; --blue: #1d4ed8;
+    --purple: #5b21b6; --purple-bg: #f1ebfd; --amber: #9a5b00; --amber-bg: #fff6e0;
+    --red: #b42318; --red-bg: #fdeeee; --green: #067647; --green-bg: #e9f8ef;
+    --line: #c9d3df; --text: #17202a; --muted: #55616e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1600px; background: #f3f6fa; color: var(--text);
+         font: 12px/1.35 "Segoe UI", system-ui, sans-serif; }
+  .page { padding: 14px 16px; display: grid; gap: 10px; }
+  header { display: flex; justify-content: space-between; align-items: center;
+           background: var(--navy); color: #fff; border-radius: 10px; padding: 10px 16px; }
+  header h1 { margin: 0; font-size: 25px; letter-spacing: .2px; }
+  header p { margin: 2px 0 0; color: #c8d6ea; font-size: 13px; }
+  .modules { display: flex; gap: 6px; align-items: stretch; }
+  .modules .lbl { color: #c8d6ea; font-weight: 700; font-size: 11px; align-self: center;
+                  margin-right: 4px; text-align: right; }
+  .mod { background: #24406e; border: 1px solid #3c5a8c; border-radius: 7px; padding: 5px 8px;
+         text-align: center; font-size: 11px; font-weight: 600; width: 96px; }
+  .mod span { display: block; font-size: 17px; }
+  .main { display: grid; grid-template-columns: 270px 1fr 270px; gap: 10px; min-height: 0; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .panel h2 { margin: 0 0 6px; font-size: 14px; color: var(--navy); display: flex; gap: 6px;
+              align-items: center; }
+  .col { display: grid; gap: 10px; align-content: start; }
+  .item { display: grid; grid-template-columns: 26px 1fr; gap: 6px; padding: 4px 0;
+          border-bottom: 1px dashed #e1e7ee; }
+  .item:last-child { border-bottom: 0; }
+  .item .ic { font-size: 18px; text-align: center; }
+  .item b { display: block; font-size: 12px; }
+  .item small { color: var(--muted); font-size: 10.5px; }
+  .sec li { margin: 0 0 3px; font-size: 10.8px; }
+  .sec ul { margin: 0; padding-left: 0; list-style: none; }
+  .sec li::before { content: "✔ "; color: var(--green); font-weight: 700; }
+  .center { display: grid; gap: 10px; align-content: start; }
+  .cloud { border: 2px solid var(--teal); border-radius: 12px; background: #fbfefd; padding: 8px 10px; }
+  .cloud > h2 { margin: 0 0 6px; font-size: 14px; color: var(--teal); }
+  .flow { display: grid; grid-template-columns: 112px 22px 150px 22px 1fr 22px 200px; align-items: center; }
+  .arrow { text-align: center; color: var(--teal); font-size: 20px; font-weight: 700; }
+  .box { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px;
+         text-align: center; font-size: 10.5px; }
+  .box b { display: block; font-size: 12px; }
+  .box .ic { font-size: 20px; display: block; }
+  .stack { display: grid; gap: 6px; }
+  .gw { background: var(--blue-bg); border-color: #b9cdf2; }
+  .services { border: 1px dashed var(--teal); border-radius: 10px; background: var(--teal-bg); padding: 6px; }
+  .services h3 { margin: 0 0 5px; font-size: 12px; color: var(--teal); text-align: center; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .svc { background: #fff; border: 1px solid #b7dcd6; border-radius: 7px; padding: 4px 6px;
+         display: grid; grid-template-columns: 22px 1fr; gap: 4px; align-items: center; }
+  .svc .ic { font-size: 16px; }
+  .svc b { font-size: 11px; display: block; }
+  .svc small { color: var(--muted); font-size: 9.8px; }
+  .svc.ai { border-color: #c4b2f0; background: var(--purple-bg); }
+  .data .box { text-align: left; display: grid; grid-template-columns: 26px 1fr; gap: 4px; align-items: center; }
+  .data .box small { color: var(--muted); }
+  .rag { border: 2px solid var(--purple); border-radius: 12px; background: #fcfaff; padding: 8px 10px; }
+  .rag h2 { margin: 0 0 6px; color: var(--purple); font-size: 14px; }
+  .steps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; align-items: stretch; }
+  .step { position: relative; background: #fff; border: 1px solid #d7c9f5; border-radius: 8px;
+          padding: 5px 6px; margin-right: 14px; font-size: 10px; }
+  .step:not(:last-child)::after { content: "➜"; position: absolute; right: -14px; top: 40%;
+          color: var(--purple); font-size: 13px; }
+  .step:last-child { margin-right: 0; }
+  .step .n { display: inline-block; background: var(--purple); color: #fff; border-radius: 50%;
+             width: 17px; height: 17px; text-align: center; font-weight: 700; font-size: 10px; line-height: 17px; }
+  .step b { font-size: 11px; }
+  .step ul { margin: 3px 0 0; padding-left: 13px; }
+  .guard { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; font-size: 10.5px; }
+  .chip { background: var(--purple-bg); color: var(--purple); border-radius: 999px; padding: 2px 8px; font-weight: 600; }
+  .chip.g { background: var(--green-bg); color: var(--green); }
+  .buy { border: 2px solid var(--amber); border-radius: 12px; background: #fffdf7; padding: 8px 10px; }
+  .buy h2 { margin: 0 0 6px; color: var(--amber); font-size: 14px; }
+  .chain { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; font-size: 10.5px; }
+  .chain .box { padding: 4px 6px; background: var(--amber-bg); border-color: #f0d79c; }
+  .chain .arrow { color: var(--amber); font-size: 14px; }
+  .bottom { display: grid; grid-template-columns: 1.25fr 1fr 0.9fr; gap: 10px; }
+  .pipe { display: flex; align-items: center; gap: 4px; }
+  .pipe .box { flex: 1; padding: 4px; }
+  .pipe .arrow { font-size: 14px; }
+  .benefits li { font-size: 10.8px; margin-bottom: 2px; }
+  .benefits ul { margin: 0; padding-left: 0; list-style: none; }
+  .benefits li::before { content: "✔ "; color: var(--green); font-weight: 700; }
+  .ext .box { text-align: left; display: grid; grid-template-columns: 26px 1fr; gap: 4px; align-items: center; margin-bottom: 5px; }
+  .ext small, .lib small { color: var(--muted); }
+  .tag { font-size: 9px; font-weight: 700; padding: 0 5px; border-radius: 4px; margin-left: 4px; vertical-align: 1px; }
+  .tag.live { background: var(--green-bg); color: var(--green); }
+  .tag.plan { background: var(--amber-bg); color: var(--amber); }
+  .tag.sim { background: var(--blue-bg); color: var(--blue); }
+  .lib li { font-size: 10.6px; margin-bottom: 2px; }
+  .lib ul { margin: 0; padding-left: 14px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>🛡️ InsureWise: Insurance Microservices Platform · Complete Architecture</h1>
+      <p>10 microservices · React SPA · RAG smart search on Azure AI Foundry · Defense-in-depth security · Local, Docker and Azure-ready</p>
+    </div>
+    <div class="modules">
+      <div class="lbl">Business<br>modules</div>
+      <div class="mod"><span>📄</span>Policy decoder</div>
+      <div class="mod"><span>🚗</span>Vehicle check</div>
+      <div class="mod"><span>🧮</span>Cover planner</div>
+      <div class="mod"><span>🛒</span>Compare &amp; buy</div>
+      <div class="mod"><span>🔎</span>Smart search (RAG)</div>
+      <div class="mod"><span>💬</span>Ask a policy (AI)</div>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- LEFT -->
+    <div class="col">
+      <div class="panel">
+        <h2>👥 Users / roles</h2>
+        <div class="item"><div class="ic">🧑</div><div><b>Guest visitor</b><small>Smart search, ask a policy, decode a PDF, check a vehicle, plan cover, compare</small></div></div>
+        <div class="item"><div class="ic">💼</div><div><b>Customer (logged in)</b><small>Buy policies, pay, orders, free-look cancel, inbox, saved plans and reports</small></div></div>
+        <div class="item"><div class="ic">🛠️</div><div><b>Owner / developer</b><small>setup.ps1, run-all.ps1, seeds, tests, smoke test, reindex</small></div></div>
+        <div class="item"><div class="ic">🤖</div><div><b>Other services</b><small>Call /api/v1 with X-Internal-Key; /internal routes never exposed</small></div></div>
+      </div>
+      <div class="panel sec">
+        <h2>🔐 Security (defense in depth)</h2>
+        <ul>
+          <li><b>Authentication:</b> JWT access 15 min + rotating refresh 7 days, reuse detection</li>
+          <li><b>Passwords:</b> Argon2id (pwdlib)</li>
+          <li><b>Service trust:</b> X-Internal-Key on every /api/v1 route; gateway sets X-User-Id</li>
+          <li><b>Gateway:</b> rate-limit buckets (default, auth, lookup, upload, payment, ai), CORS, CSP, path-traversal block</li>
+          <li><b>Money:</b> idempotency keys, HMAC-signed webhooks, transactional outbox, optimistic locking</li>
+          <li><b>Uploads:</b> PDF magic bytes, 10 MB cap, no user file names</li>
+          <li><b>Data:</b> database per service, one Postgres login each, PII masked in logs</li>
+          <li><b>AI:</b> key only in .env; facts decide; citations and numbers verified</li>
+          <li><b>Containers:</b> non-root, read-only code, pinned images</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="cloud">
+        <h2>☁️ InsureWise runtime: local PowerShell or Docker Compose today · Azure (AKS / Container Apps) later</h2>
+        <div class="flow">
+          <div class="stack">
+            <div class="box"><span class="ic">🖥️</span><b>Browser</b>React 18 + Vite SPA<br>:5173 · nginx in Docker</div>
+            <div class="box"><span class="ic">📱</span><b>Responsive</b>down to 360 px, a11y-linted</div>
+          </div>
+          <div class="arrow">➜</div>
+          <div class="box gw"><span class="ic">🚪</span><b>API Gateway :8000</b>FastAPI · JWT check · routing<br>rate limits (Redis) · CORS<br>X-Request-ID · timeouts<br><small>/api/v1/&lt;service&gt;/…</small></div>
+          <div class="arrow">➜</div>
+          <div class="services">
+            <h3>Microservices layer (each with its own venv, config, DB, tests)</h3>
+            <div class="grid3">
+              <div class="svc"><span class="ic">🔑</span><div><b>auth :8001</b><small>register, login, refresh, /me</small></div></div>
+              <div class="svc"><span class="ic">📚</span><div><b>catalogue :8002</b><small>insurers, products, quotes, brochures</small></div></div>
+              <div class="svc"><span class="ic">📄</span><div><b>policy-analyzer :8003</b><small>PDF → clause rules → report</small></div></div>
+              <div class="svc"><span class="ic">🚗</span><div><b>vehicle-status :8004</b><small>Flask · reg. number lookup</small></div></div>
+              <div class="svc"><span class="ic">🧮</span><div><b>coverage-advisor :8005</b><small>needs maths + suggestions</small></div></div>
+              <div class="svc"><span class="ic">🧾</span><div><b>order :8006</b><small>quote → proposal → policy</small></div></div>
+              <div class="svc"><span class="ic">💳</span><div><b>payment :8007</b><small>mock gateway, refunds, outbox</small></div></div>
+              <div class="svc"><span class="ic">✉️</span><div><b>notification :8008</b><small>Flask · email/SMS templates</small></div></div>
+              <div class="svc ai"><span class="ic">🔎</span><div><b>policy-search :8009</b><small>RAG search + Q&amp;A (new)</small></div></div>
+            </div>
+          </div>
+          <div class="arrow">➜</div>
+          <div class="stack data">
+            <div class="box"><span class="ic">🐘</span><div><b>PostgreSQL 17</b><small>one DB + login per service (SQLite files locally)</small></div></div>
+            <div class="box"><span class="ic">⚡</span><div><b>Redis 8</b><small>shared rate-limit counters</small></div></div>
+            <div class="box"><span class="ic">🧠</span><div><b>Chroma vector store</b><small>+ brochures.json facts store (derived, rebuildable)</small></div></div>
+            <div class="box"><span class="ic">📁</span><div><b>Files</b><small>sample policy PDFs, email outbox/</small></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rag">
+        <h2>🧠 AI &amp; RAG pipeline (policy-search-service) · facts decide, brochure lines prove, the model only words</h2>
+        <div class="steps">
+          <div class="step"><span class="n">1</span> <b>Brochures</b><ul><li>catalogue builds 60 brochures from product facts</li><li>numbered lines tagged with fact keys</li></ul></div>
+          <div class="step"><span class="n">2</span> <b>Ingestion</b><ul><li>internal API, content hash</li><li>only changed products re-indexed</li></ul></div>
+          <div class="step"><span class="n">3</span> <b>Chunking</b><ul><li>1 chunk per section</li><li>metadata: category, plan, premium, lines</li></ul></div>
+          <div class="step"><span class="n">4</span> <b>Embeddings</b><ul><li>local MiniLM (ONNX, free)</li><li>or Foundry embedding model</li></ul></div>
+          <div class="step"><span class="n">5</span> <b>Vector store</b><ul><li>Chroma, cosine</li><li>Azure AI Search adapter (planned)</li></ul></div>
+          <div class="step"><span class="n">6</span> <b>Retrieve &amp; rank</b><ul><li>rules + LLM intent (budget, benefits)</li><li>0.6 facts · 0.3 relevance · 0.1 claims</li></ul></div>
+          <div class="step"><span class="n">7</span> <b>Grounded generation</b><ul><li>Azure AI Foundry gpt-4.1</li><li>"why it matches" + follow-up Q&amp;A with cited lines</li></ul></div>
+        </div>
+        <div class="guard">
+          <span class="chip">Ports: ChatModel · Embedder · VectorStore</span>
+          <span class="chip">Circuit breaker + JSON-only replies</span>
+          <span class="chip">Citations must exist · numbers must appear in cited lines</span>
+          <span class="chip g">No model / model down → "basic" mode: rules + quoted lines</span>
+        </div>
+      </div>
+
+      <div class="buy">
+        <h2>🛒 Reliable purchase flow (order · payment · notification)</h2>
+        <div class="chain">
+          <div class="box">Live quote<br><small>server-side GST</small></div><div class="arrow">➜</div>
+          <div class="box">Proposal<br><small>Idempotency-Key</small></div><div class="arrow">➜</div>
+          <div class="box">Order<br><small>state machine</small></div><div class="arrow">➜</div>
+          <div class="box">Payment intent<br><small>mock, no card data</small></div><div class="arrow">➜</div>
+          <div class="box">Confirm<br><small>outbox, same commit</small></div><div class="arrow">➜</div>
+          <div class="box">Signed webhook<br><small>HMAC, retries, lease</small></div><div class="arrow">➜</div>
+          <div class="box">Policy issued<br><small>de-duplicated by event id</small></div><div class="arrow">➜</div>
+          <div class="box">Email / SMS<br><small>fire-and-forget</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col">
+      <div class="panel ext">
+        <h2>🔗 External &amp; AI integrations</h2>
+        <div class="box"><span class="ic">🤖</span><div><b>Azure AI Foundry <span class="tag live">LIVE</span></b><small>gpt-4.1 via OpenAI-compatible /openai/v1</small></div></div>
+        <div class="box"><span class="ic">🧩</span><div><b>Foundry embeddings <span class="tag plan">OPTIONAL</span></b><small>else local MiniLM, zero cost</small></div></div>
+        <div class="box"><span class="ic">🔍</span><div><b>Azure AI Search <span class="tag plan">PLANNED</span></b><small>drop-in VectorStore adapter</small></div></div>
+        <div class="box"><span class="ic">💳</span><div><b>Payment gateway <span class="tag sim">MOCK</span></b><small>intents, confirm/fail, refunds</small></div></div>
+        <div class="box"><span class="ic">📧</span><div><b>Email / SMS <span class="tag sim">SIMULATED</span></b><small>written to DB + outbox/ folder</small></div></div>
+        <div class="box"><span class="ic">🚘</span><div><b>Vehicle registry <span class="tag sim">SYNTHETIC</span></b><small>500 vehicles, Faker en_IN, seed 42</small></div></div>
+      </div>
+      <div class="panel lib">
+        <h2>📦 Shared library: insurewise-common</h2>
+        <ul>
+          <li>JSON logging with request_id</li>
+          <li>error envelope + exception handlers</li>
+          <li>health / ready routers</li>
+          <li>http clients (timeouts, retries)</li>
+          <li>circuit breaker</li>
+          <li>signed webhooks, money (paise), IST clock, PII masking</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel">
+      <h2>🚀 CI/CD &amp; DevOps</h2>
+      <div class="pipe">
+        <div class="box"><b>Code</b>GitHub</div><div class="arrow">➜</div>
+        <div class="box"><b>Lint &amp; test</b>ruff · pytest · ESLint · Vitest</div><div class="arrow">➜</div>
+        <div class="box"><b>CI</b>GitHub Actions · Windows PS 5.1 + Ubuntu</div><div class="arrow">➜</div>
+        <div class="box"><b>Containers</b>multi-stage, non-root</div><div class="arrow">➜</div>
+        <div class="box"><b>Deploy</b>docker compose · Azure later</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>📈 Monitoring &amp; observability</h2>
+      <div class="pipe">
+        <div class="box"><b>JSON logs</b>request_id everywhere</div>
+        <div class="box"><b>/health · /ready</b>per service</div>
+        <div class="box"><b>status.ps1</b>all ports</div>
+        <div class="box"><b>smoke-test.ps1</b>end-to-end checks</div>
+      </div>
+    </div>
+    <div class="panel benefits">
+      <h2>⭐ Key benefits</h2>
+      <ul>
+        <li>Database per service, independent deploys</li>
+        <li>AI that cannot invent a benefit (facts first)</li>
+        <li>Graceful degradation; zero-cost local mode</li>
+        <li>Azure-ready by configuration, 750+ automated tests</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -23,3 +23,6 @@ Format: [Michael Nygard's template](https://cognitect.com/blog/2011/11/15/docume
 | [0013](0013-frontend-architecture.md) | Frontend: React SPA, one API client, tokens in memory + sessionStorage | Accepted |
 | [0014](0014-containers-postgres-redis.md) | Containers: image per service, Postgres role per service, Redis rate limits | Accepted |
 | [0015](0015-study-pdf-and-ci.md) | Study PDF printed by a headless browser; CI runs the owner's own commands | Accepted |
+| [0016](0016-smart-search-local-rag-behind-adapters.md) | Smart search: a separate RAG service, Azure AI Foundry model behind swappable adapters | Accepted |
+| [0017](0017-local-hybrid-search-index.md) | Search index: structured facts store + local Chroma vectors | Accepted |
+| [0018](0018-brochures-generated-from-catalogue-data.md) | Policy brochures generated from the catalogue's structured data | Accepted |

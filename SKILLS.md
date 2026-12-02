@@ -95,6 +95,20 @@ Legend: 🟢 basic · 🟡 intermediate · 🔴 advanced
 | IDOR and unguessable identifiers | 🟡 | 4 | Saved reports use UUIDs + owner checks. |
 | Generating PDFs (`reportlab`) | 🟢 | 4 | Dummy policy documents. |
 
+### 6b. Smart search and RAG (phases 10–14)
+| Skill | Level | Phase | Why |
+|-------|-------|-------|-----|
+| Generating consistent synthetic documents from structured data | 🟡 | 10 | Brochures that can't contradict the catalogue. |
+| Text chunking, embeddings and vector similarity | 🟡 | 11 | The semantic half of search. |
+| Vector databases: Chroma collections, metadata filters, cosine distance | 🟡 | 11 | Where the vectors live (Azure AI Search later). |
+| Ranking: facts first, similarity second | 🔴 | 11 | Requirements decide; vectors only break ties. |
+| Parsing intent from natural language: rules first, model second | 🔴 | 11–12 | Budgets, categories and benefits from plain English. |
+| Ports and adapters (hexagonal design) for AI providers | 🔴 | 11–14 | Swap Foundry, local embeddings, Chroma or Azure AI Search by env vars. |
+| Calling Azure AI Foundry through the OpenAI-compatible API; JSON-only replies; circuit breakers | 🟡 | 12 | Model calls that fail safely. |
+| Grounding, citations and verifying model output | 🔴 | 12 | Answers you can trust; no invented benefits. |
+| Evaluating RAG: golden sets, oracles, precision@k, groundedness | 🔴 | 11–12 | Measuring quality instead of guessing. |
+| Prompt-injection and privacy hygiene for LLM features | 🟡 | 12 | Safe AI features. |
+
 ### 7. Frontend
 | Skill | Level | Phase | Why |
 |-------|-------|-------|-----|

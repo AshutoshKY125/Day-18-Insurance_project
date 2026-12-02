@@ -3,6 +3,10 @@
 > The binding rules are in [CLAUDE.md](../CLAUDE.md). This document explains the shape of
 > the system and how requests move through it. Individual decisions are recorded in
 > [docs/adr/](adr/).
+>
+> Sections 1–7 describe the system **as built** (phases 0–9). Section 8 describes the
+> **target architecture** with the planned Smart Policy Search feature (phases 10–14,
+> status: proposed). Component detail: [smart-search/architecture.md](smart-search/architecture.md).
 
 ## 1. Context (who uses the system)
 
@@ -70,6 +74,7 @@ data ownership**, or **different change rhythm**.
 | order-service | Owns the purchase state machine, the core business transaction. |
 | payment-service | Money handling is isolated so that compliance scope (PCI-DSS in real life) covers one small service only. |
 | notification-service | Slow, unreliable external providers (email/SMS) must never block a purchase. |
+| policy-search-service *(planned, §8)* | **CPU-heavy** model and embedding calls, a failure mode (slow or missing model) that must not touch browsing or buying, a fast change rhythm (prompts, ranking), and its own derived data (the search index). |
 
 ## 4. Key request flows
 
@@ -192,3 +197,132 @@ migrations (and idempotent seeds) on start, then the server. Host ports are boun
 - After paying, the UI polls the order until the webhook lands. Server-Sent Events or
   WebSockets would push the change instead.
 - The policy analyzer reads text-based PDFs only. Scanned images would need OCR (e.g. Tesseract).
+
+## 8. Target architecture: with Smart Policy Search (planned, phases 10–14)
+
+> **Status: PROPOSED** (ADR 0016–0018). Nothing here is built yet. Build order and review
+> gates: [smart-search/plan.md](smart-search/plan.md). Component design:
+> [smart-search/architecture.md](smart-search/architecture.md).
+
+### 8.1 Context
+
+```mermaid
+flowchart LR
+    Guest([Guest visitor]) -->|check vehicle, analyse PDF, plan cover,<br/>browse, SEARCH IN PLAIN ENGLISH, ask about a policy| IW[InsureWise]
+    Customer([Logged-in customer]) -->|buy policy, see history| IW
+    IW -->|emails, simulated| Customer
+    IW -.->|prompts, optional| AI[Azure AI Foundry<br/>chat model, e.g. gpt-oss]
+    IW -.->|later, by configuration| Azure[(Azure AI Search)]
+```
+
+### 8.2 Containers (complete system)
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        FE[React SPA :5173<br/>+ smart search bar, Q&A panel]
+    end
+    FE -->|HTTPS JSON /api/v1/*| GW[api-gateway :8000<br/>+ route /api/v1/search, bucket ai]
+
+    GW --> AUTH[auth-service :8001]
+    GW --> CAT[catalogue-service :8002<br/>+ brochures, richer features]
+    GW --> PA[policy-analyzer-service :8003]
+    GW --> VS[vehicle-status-service :8004<br/>Flask]
+    GW --> CA[coverage-advisor-service :8005]
+    GW --> ORD[order-service :8006]
+    GW --> PAY[payment-service :8007]
+    GW --> NOTI[notification-service :8008<br/>Flask]
+    GW --> PS[policy-search-service :8009<br/>NEW: RAG search and Q&A]
+
+    ORD -->|get product + price| CAT
+    ORD -->|create payment intent| PAY
+    PAY -->|signed webhook| ORD
+    CA -->|matching products| CAT
+    PS -->|brochures and facts, ingestion| CAT
+    AUTH -.->|welcome email| NOTI
+    ORD -.->|policy issued| NOTI
+    PAY -.->|receipt| NOTI
+
+    PS -.->|chat, optional| LLM[Azure AI Foundry<br/>OpenAI-compatible /v1]
+    PS --- IDX[(data/: brochures.json<br/>+ Chroma vectors,<br/>local MiniLM embeddings)]
+
+    AUTH --- DB1[(auth db)]
+    CAT --- DB2[(catalogue db<br/>+ brochures)]
+    PA --- DB3[(analyzer db)]
+    VS --- DB4[(vehicle db)]
+    CA --- DB5[(advisor db)]
+    ORD --- DB6[(order db)]
+    PAY --- DB7[(payment db)]
+    NOTI --- DB8[(notification db)]
+    GW --- RD[(Redis<br/>rate limits, search cache)]
+```
+
+### 8.3 What changes, service by service
+
+| Component | Change | Why |
+|---|---|---|
+| **policy-search-service** *(new, port 8009)* | Query understanding, facts-first ranking with Chroma relevance, grounded explanations, follow-up Q&A, ingestion. Ports and adapters for chat model, embedder and vector store. | Isolates slow, CPU-heavy, failure-prone AI work. Owns derived data (the index). |
+| **catalogue-service** | A **brochure generator** (`app/domain/brochure.py`): stored features plus richer details derived deterministically from the slug (OPD, day-care, AYUSH, sub-limits, maternity details, more motor add-ons); no schema change. Endpoints `GET /products/{slug}/brochure` and internal `GET /internal/catalogue/brochures` with content hashes. | The single owner of product facts. Brochures generated from the same data can't contradict the comparison table. |
+| **api-gateway** | Route `/api/v1/search` (PUBLIC) with a new rate-limit bucket `ai` (30/min) and a 60 s upstream timeout. | Model calls are expensive; abuse must be bounded. |
+| **frontend** | A `/smart-search` page ("Smart search" in the menu) with "We understood" chips and result cards with reasons and quoted evidence; an "Ask about this policy" panel on product pages. | The user-facing feature. |
+| **Azure AI Foundry** *(external, optional)* | Chat model reached with the owner's key from `.env` (`AZURE_FOUNDRY_*`). | Better query understanding and wording; never required. |
+| order, payment, notification, auth, analyzer, vehicle, advisor | **No change.** Buying a recommended policy reuses the existing buy flow. | Smart search only *finds* policies; it never sells. |
+
+Unchanged rules: database per service (the search service never reads the catalogue DB),
+internal key on every `/api/v1` route, error envelope, timeouts on every call, money in
+paise, graceful degradation (rule 4a: without the model, search falls back to rules and
+templates), and PowerShell for everything people type.
+
+### 8.4 Key flows (new)
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant G as Gateway
+    participant P as policy-search
+    participant C as catalogue
+    participant M as Model runtime
+    Note over P,C: Ingestion (seed, reindex, or content hash changed)
+    P->>C: GET /internal/catalogue/brochures (internal key)
+    C-->>P: brochures + structured facts + content hashes
+    P->>M: embed new or changed chunks
+    P->>P: upsert into the index
+    Note over U,M: Search
+    U->>G: POST /api/v1/search/policies {query}
+    G->>P: forward
+    P->>P: parse intent (rules), optional model JSON intent
+    P->>M: embed query
+    P->>P: hybrid search with filters, check requirements on facts, rank
+    P-->>U: interpretation + results + reasons with quoted brochure lines
+    Note over U,M: Follow-up question
+    U->>G: POST /api/v1/search/ask {product_slug, question}
+    G->>P: forward
+    P->>P: retrieve this product's passages
+    P->>M: answer only from the passages, with citations
+    P->>P: verify citations, else extractive fallback
+    P-->>U: answer + quoted lines
+```
+
+### 8.5 Deployment views (target)
+
+| Environment | Model | Index | Cost |
+|---|---|---|---|
+| Local, PowerShell (`run-all.ps1`) | Azure AI Foundry if `.env` has the key, else none | Chroma + JSON in `services/policy-search-service/data/` | Foundry tokens only |
+| Docker Compose *(not wired yet)* | same | a named volume | Foundry tokens only |
+| CI (GitHub Actions) | none: fake model + hashing embedder | in memory | ₹0 |
+| Azure (later) | Azure AI Foundry deployments (chat + embeddings) | Azure AI Search | pay-as-you-go, chosen later |
+
+Switching is configuration only: `LLM_PROVIDER`, `EMBEDDING_PROVIDER`, `SEARCH_BACKEND` and
+their endpoint variables (smart-search architecture §5 and §12).
+
+### 8.6 New risks and how the design handles them
+
+| Risk | Mitigation |
+|---|---|
+| The model invents a benefit (hallucination) | Requirements are checked on structured facts; every model claim must cite a brochure line that is verified verbatim; otherwise a template is used. |
+| CPU-only inference is slow | Search works without the model; one batched summary call with a time budget; Q&A shows progress; caching. |
+| The model runtime isn't running | Circuit breaker, then degraded mode (rules, templates, extractive answers) with a visible badge. `/ready` stays green. |
+| Prompt injection via document text | Context is delimited data; no tools; output verified and escaped; brochures are our own generated text. |
+| Personal details in queries | Raw queries are never logged or stored; local mode sends nothing off the machine. |
+| Index drifts from the catalogue | Content hashes per product; incremental re-index; the embedder `model_id` is pinned in the index. |
+| Vendor lock-in | Three narrow interfaces; plain HTTP adapters; the index schema maps 1:1 to Azure AI Search. |

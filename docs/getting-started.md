@@ -12,7 +12,7 @@ Run commands from the **repository folder** unless a step says otherwise.
 
 ## 0. The system at a glance
 
-InsureWise is **ten programs** that work together. You only ever open the website; it talks to
+InsureWise is **eleven programs** (ten services and the website) that work together. You only ever open the website; it talks to
 the **gateway**, which forwards each request to the service that owns it.
 
 ```mermaid
@@ -27,6 +27,9 @@ flowchart LR
     GW --> ORD[order :8006]
     GW --> PAY[payment :8007]
     GW --> NOTI[notification :8008]
+    GW --> PS[policy-search :8009<br/>smart search, AI]
+    PS -->|brochures| CAT
+    PS -.->|optional| AI[Azure AI Foundry]
     ORD --> PAY
     PAY -->|payment result| ORD
     ORD -.->|e-mails| NOTI
@@ -44,6 +47,7 @@ flowchart LR
 | order-service | 8006 | buying: quote → order → issued policy, cancellations | 6.7 |
 | payment-service | 8007 | simulated payments and refunds (no real money) | 6.7 |
 | notification-service | 8008 | e-mails (saved, not sent) and your inbox | 6.8 |
+| policy-search-service | 8009 | smart search in plain English, "why it matches", ask about a policy (optional AI) | 6.12 |
 
 Each service has its own database. Everything is **fictional demo data**: no real insurers,
 people, vehicles or payments.
@@ -97,7 +101,7 @@ This single script, safe to run again at any time:
 
 - checks Python and Node;
 - creates `.env` with **random secrets** (never commit this file);
-- creates a separate virtual environment for the shared library and each of the 9 services,
+- creates a separate virtual environment for the shared library and each of the 10 services,
   and installs their pinned packages;
 - creates every service's database and fills it with **demo data** (12 insurers,
   60 products, 500 vehicles, 50 users, 10 sample policy PDFs);
@@ -106,13 +110,35 @@ This single script, safe to run again at any time:
 It ends with **`Setup complete`**. If it stops with a red error, fix the cause (section 9) and
 run it again: finished steps are skipped.
 
+### 3b. Optional: turn on the AI for smart search (Azure AI Foundry)
+
+Smart search works **without** any AI ("basic" mode: rules and quoted brochure lines). With an
+Azure AI Foundry deployment it also understands looser wording, writes a one-line summary per
+result and answers follow-up questions in its own words (always checked against the brochure).
+
+1. In the Azure AI Foundry portal, **deploy** a chat model (for example `gpt-4.1`) and note its
+   **deployment name** (from the deployments list, not the catalogue's model id), the **API
+   key**, and any endpoint URL of the resource.
+2. Open the root `.env` with `notepad .env` and add at the bottom:
+
+```text
+AZURE_FOUNDRY_ENDPOINT=https://<resource>.services.ai.azure.com/
+AZURE_FOUNDRY_API_KEY=<your key>
+AZURE_FOUNDRY_MODEL=<deployment name, e.g. gpt-4.1>
+```
+
+3. Save, then restart the search service (or everything) so it reads the new values.
+
+Any URL of the resource works: the service turns it into the OpenAI-compatible
+`/openai/v1/` address. Never commit `.env` and never paste the key into chats or tickets.
+
 ## 4. Start the system (every day)
 
 ```powershell
 .\scripts\run-all.ps1
 ```
 
-Ten PowerShell windows open, one per component. **Leave them open**: closing a window stops
+Eleven PowerShell windows open, one per component. **Leave them open**: closing a window stops
 that service. The script waits until every service answers its health check and prints a
 green `[ok]` per service. Check at any time with:
 
@@ -132,6 +158,7 @@ green `[ok]` per service. Check at any time with:
 | order-service | <http://localhost:8006/docs> | " |
 | payment-service | <http://localhost:8007/docs> | " |
 | notification-service (Flask) | <http://localhost:8008/health> | health only |
+| policy-search-service | <http://localhost:8009/docs> | " |
 
 **Demo login** (all 50 demo users share the password): `demo@insurewise.in` / `Password@123`.
 
@@ -155,7 +182,8 @@ Expected: about 70 green `[ok]` lines and **`All smoke checks passed.`**
 
 Expected: a table where every row says **PASS**, then `All checks passed.` (about 10 minutes).
 
-If both pass, the whole system works. Sections 6.1 to 6.10 show each service by hand.
+If both pass, the whole system works. Sections 6.1 to 6.12 show each service by hand
+(the smoke test does not cover smart search yet: use section 6.12 for it).
 
 ---
 
@@ -373,7 +401,7 @@ for the demo users, through the running services. Running it twice creates nothi
 
 ### 6.11 Calling any service directly: the interactive API docs
 
-Every FastAPI service (ports 8001, 8002, 8003, 8005, 8006, 8007) has a page where you can
+Every FastAPI service (ports 8001, 8002, 8003, 8005, 8006, 8007, 8009) has a page where you can
 read and **try** every endpoint in the browser. Services only accept calls that carry the
 **internal key** (normally added by the gateway), so you add it yourself:
 
@@ -397,6 +425,58 @@ and the services talk to each other. The Flask services (8004, 8008) have no doc
 them through the gateway (sections 6.4 and 6.8). The same API descriptions are saved as files
 in `docs\api\`.
 
+### 6.12 policy-search-service: smart search and "Ask about this policy"
+
+Describe what you need in plain English. The service checks each requirement on the policy's
+data (never on the AI's opinion), quotes the **exact brochure line** that proves each point,
+and says honestly when nothing matches everything. On startup it builds its search index from
+the catalogue's brochures (a few seconds; the very first start also downloads an 80 MB
+embedding model once).
+
+**In the browser**
+
+1. Click **Smart search** in the top menu (<http://localhost:5173/smart-search>).
+2. Click the example *Health insurance for my parents under 25k with no co-pay and short
+   waiting period*.
+3. You see **We understood:** chips (health, senior citizen, up to ₹25,000, no co-pay, short
+   waiting), a note that no policy meets every requirement, and three senior plans marked
+   *Meets 2 of 3* or less. Each point has a green ✓ or red ✗ and the brochure line quoted.
+4. Try *Family floater with maternity cover and OPD*: the first results say **Meets all your
+   needs**.
+5. Open a result, scroll to **Ask about this policy** and click *Is there a co-payment?*: the
+   answer quotes the co-payment line. Ask *Does it cover my pet dog?*: the brochure does not
+   say, and the answer says so (nothing is invented).
+6. The line under the results tells whether AI was used: *Summaries written by AI…* (section
+   3b done) or *Matched by rules…; no AI was used* (basic mode). Both are correct behaviour.
+
+**From PowerShell**
+
+```powershell
+$s = Invoke-RestMethod "$api/search/policies" -Method Post -ContentType 'application/json' `
+    -Body (ToJson @{ query = 'Health insurance for my parents under 25k with no co-pay and short waiting period' })
+"mode: $($s.mode)"; $s.intent; $s.notes
+$s.results | Select-Object product_name, matched, required
+$s.results[0].reasons | Select-Object label, met
+$a = Invoke-RestMethod "$api/search/ask" -Method Post -ContentType 'application/json' `
+    -Body (ToJson @{ product_slug = 'sanjeevani-senior-care'; question = 'How much do I pay myself on each claim?' })
+$a.answer; $a.citations | Select-Object n, section, text
+```
+
+**Works if:** `mode` is `ai` (with section 3b) or `basic` (without); the intent shows
+`health`, `senior_citizen`, `2500000` paise and `no_copay, short_waiting`; Jeevani Senior Care
+comes first with 2 of 3; and the answer says you pay **20%** yourself, citing line **16**
+(*Co-payment and sub-limits*).
+
+**Rebuild the index** after changing catalogue data (an internal route, so it needs the key
+from section 6.11):
+
+```powershell
+$key = (Get-Content .env | Select-String '^INTERNAL_API_KEY=').Line.Split('=', 2)[1]
+Invoke-RestMethod http://localhost:8009/api/v1/internal/search/reindex -Method Post -Headers @{ 'X-Internal-Key' = $key }
+```
+
+Expected: `total 60`, `indexed 0` and `unchanged 60` when nothing changed.
+
 ---
 
 ## 7. Docker mode (optional): PostgreSQL + Redis
@@ -415,7 +495,9 @@ docker compose ps                               # every container: running (heal
 .\scripts\smoke-test.ps1                        # the full 70 checks work here too
 ```
 
-The website is again at <http://localhost:5173> and everything in section 6 works unchanged.
+The website is again at <http://localhost:5173> and everything in section 6 works unchanged,
+except smart search (6.12): policy-search-service is not in `docker-compose.yml` yet, so run
+it locally next to the containers if you need it.
 Logs of one service: `docker compose logs -f order-service`. Stop with `docker compose down`
 (your data stays); `docker compose down -v` also deletes the database.
 
@@ -443,6 +525,8 @@ Optional extras: `.\scripts\build-study-pdf.ps1` builds the full study guide PDF
 | **429 Too many requests** | Rate limit (login: 10 per minute). Wait one minute. |
 | Login fails for the demo user | Data was reset or not seeded: `.\scripts\seed-all.ps1`. |
 | Docker: *"failed to connect to the docker API"* | Docker Desktop is not running: start it and wait for *Engine running*. |
+| Smart search says *Matched by rules…; no AI was used* although `.env` has the Foundry keys | Restart policy-search-service after editing `.env`, then read its window: a `llm call failed` line shows Azure's reason. *DeploymentNotFound* = `AZURE_FOUNDRY_MODEL` is not a deployment name; *401* = wrong key. |
+| Smart search returns **503** `SEARCH_INDEX_NOT_READY` | The index is still being built, or catalogue-service was not running when search started. Wait 10 seconds; if it persists, start catalogue and run the reindex command in 6.12. |
 | `smoke-test.ps1` fails one check | Read the red `[fail]` line; open that service's window for its log, fix, run again. |
 
 ## 10. Final checklist: everything works
@@ -466,7 +550,10 @@ Tick each line. If all are ticked, your InsureWise installation is complete and 
 | 13 | E-mails | section 6.8 | messages in Inbox and `.eml` files |
 | 14 | Gateway protection | section 6.9 | 401 without login, 429 when flooding |
 | 15 | Direct API docs | section 6.11 | `/auth/me` returns 200 with the key |
-| 16 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
+| 16 | Smart search | section 6.12 | intent chips, quoted brochure lines, honest partial matches |
+| 17 | Ask about a policy | section 6.12 | 20% co-pay answer citing line 16 |
+| 18 | AI mode (optional) | sections 3b, 6.12 | `mode: ai` with one-line summaries |
+| 19 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
 
 **Where to read more:** `README.md` (overview), `docs\study\` (one chapter per build phase,
 every file explained), `docs\architecture.md`, and `docs\api\` (API contracts).

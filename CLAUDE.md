@@ -32,6 +32,7 @@ beats cleverness.
 | Topic | Decision | Why |
 |-------|----------|-----|
 | AI for clause extraction | **Offline rule engine only** (keyword + regex + section heuristics, scored by severity). No LLM, no API key. | Owner's choice: free, deterministic, explainable. Engine sits behind an `Extractor` interface so an LLM could be plugged in later. |
+| AI for smart policy search | RAG in a separate `policy-search-service`: requirements checked on structured brochure **facts**; LLM from **Azure AI Foundry** (OpenAI-compatible `/v1`, `AZURE_FOUNDRY_*` in `.env`) used only for query understanding, summaries and follow-up answers, every claim verified against cited brochure lines. Vectors in local **Chroma**; embeddings from local MiniLM (ONNX) unless a Foundry embedding model is configured. Works fully without the model (`mode: "basic"`). Ports for chat model, embedder and vector store; Azure AI Search adapter planned. | Owner has a Foundry key; everything else local and free; Azure-ready. ADR 0016–0018. Does NOT change the clause-extraction decision above. |
 | Databases | **Database-per-service.** SQLite files for local PowerShell runs; PostgreSQL (+ Redis) when running via `docker compose`. Switched only by `DATABASE_URL`. | Zero-setup local dev, production-like in Docker. |
 | Study document | Final deliverable is a **PDF**, built from Markdown chapters in `docs/study/`. | Owner's choice. |
 | Pace | **Phase by phase.** Stop for owner review at the end of every phase (see §10). | Owner is learning; review gates prevent large unreviewed changes. |
@@ -56,6 +57,7 @@ beats cleverness.
 | Sample PDF generation | `reportlab` | Creates realistic dummy policy documents. |
 | Study PDF | `scripts/build_study_pdf.py`: `markdown` + `pygments` → HTML, `mermaid` (npm) draws diagrams, headless **Edge/Chrome** prints via the DevTools Protocol (`websocket-client`), `pypdf` reads bookmarks for contents page numbers | Own venv + `package.json` in `scripts/study_pdf/`. ADR 0015. |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `setup.ps1` + `test-all.ps1` on `windows-latest` under Windows PowerShell 5.1; Docker stack + `check-docker.ps1` on `ubuntu-latest` (pwsh) | Same commands as on the owner's machine. ADR 0015. |
+| Smart search (RAG) | `chromadb` (local vector store; bundles `onnxruntime` + all-MiniLM-L6-v2 embeddings), `openai` SDK pointed at Azure AI Foundry | Only in `policy-search-service`. ADR 0016–0017. |
 | Dummy data | `Faker` (locale `en_IN`), fixed random seed | Reproducible. |
 | Frontend | **React 18 + Vite**, JavaScript (JSX), plain **CSS Modules**, `react-router-dom` | Stack is React/HTML/CSS — no TypeScript, no CSS framework. |
 | Tests | `pytest`, `pytest-cov`, FastAPI `TestClient` (needs `httpx2`), Flask test client, `respx` to fake HTTP upstreams; frontend: Vitest + React Testing Library + `user-event` + `jest-dom` on `jsdom`, coverage via `@vitest/coverage-v8` | `scripts/smoke-test.ps1` checks the live system end to end. Frontend dev tooling: ADR 0013. |
@@ -99,6 +101,7 @@ beats cleverness.
 | Payment | `services/payment-service` | FastAPI | 8007 | `payment.db` | **Mock** payment gateway: create intent, confirm/fail, signed webhook back to order-service, refunds. Never handles real card data. |
 | Notification | `services/notification-service` | **Flask** | 8008 | `notification.db` | Email/SMS via Jinja2 templates. Local mode writes to DB + `outbox/` folder instead of sending. |
 | Frontend | `frontend` | React+Vite | 5173 | — | All UI. Talks **only** to the gateway. |
+| Policy Search | `services/policy-search-service` | FastAPI | 8009 | none: derived index in `data/` (`brochures.json` + Chroma; git-ignored, rebuilt from catalogue) | Natural-language policy search, "why this matches" with brochure evidence, follow-up Q&A. Design: `docs/smart-search/architecture.md`. |
 
 ### Communication rules
 1. The frontend calls **only** the gateway (`VITE_API_BASE_URL=http://localhost:8000/api/v1`).
@@ -158,6 +161,7 @@ beats cleverness.
     ├── architecture.md
     ├── adr/                   ← Architecture Decision Records (NNNN-title.md)
     ├── api/                   ← exported OpenAPI specs
+    ├── smart-search/          ← design + plan of the smart search (RAG) feature (phases 10–14)
     └── study/                 ← chapters of the study document (Markdown → PDF)
 ```
 
@@ -343,6 +347,13 @@ Each phase also adds/updates its chapter in `docs/study/`.
 | 7 | React frontend for all features ✅ |
 | 8 | `docker-compose.yml` with Postgres + Redis, Dockerfiles, end-to-end smoke test ✅ |
 | 9 | Final study PDF, README polish, GitHub-ready check (owner pushes) ✅ |
+| 10 | *Smart search:* brochures generated from catalogue data (catalogue-service) ✅ |
+| 11 | *Smart search:* `policy-search-service` core: rules-based understanding, Chroma index, ranking, evidence (works with no model) ✅ |
+| 12 | *Smart search:* Azure AI Foundry model: model-assisted intent, verified summaries, follow-up Q&A with verified citations (built; live check pending the owner's key) |
+| 13 | *Smart search:* frontend: `/smart-search` page, intent chips, evidence cards, "Ask about this policy" ✅ |
+| 14 | *Smart search:* Docker wiring, Azure AI Search adapter, evaluation set, study chapter, PDFs (next) |
+
+Phases 10–14 are detailed in `docs/smart-search/plan.md` (status, what was built, what is next).
 
 A phase is **done** only when: code + tests pass (`ruff`, `pytest`), the service runs from
 PowerShell, its README is written, and its study chapter is written.
