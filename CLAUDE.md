@@ -24,6 +24,7 @@ beats cleverness.
 | E | Sign up / log in | — | `auth-service` |
 | F | Emails/SMS for welcome, purchase, payment receipts | — | `notification-service` |
 | G | Single entry point for the frontend | — | `api-gateway` |
+| H | Admin back office: dashboard (users, orders, premium, payments), all orders and payments, cancel/refund with the customer rules | **admin role** | gateway (`AuthMode.ADMIN`) + `auth`/`order`/`payment` `/admin` routers (`insurewise_common.fastapi_support.admin_user_dependency`) |
 
 ---
 

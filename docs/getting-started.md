@@ -161,6 +161,7 @@ green `[ok]` per service. Check at any time with:
 | policy-search-service | <http://localhost:8009/docs> | " |
 
 **Demo login** (all 50 demo users share the password): `demo@insurewise.in` / `Password@123`.
+**Admin login** (back office, section 6.13): `admin@insurewise.in` / `Password@123`.
 
 ## 5. Check that everything works (two commands)
 
@@ -182,7 +183,7 @@ Expected: about 70 green `[ok]` lines and **`All smoke checks passed.`**
 
 Expected: a table where every row says **PASS**, then `All checks passed.` (about 10 minutes).
 
-If both pass, the whole system works. Sections 6.1 to 6.12 show each service by hand
+If both pass, the whole system works. Sections 6.1 to 6.13 show each service by hand
 (the smoke test does not cover smart search yet: use section 6.12 for it).
 
 ---
@@ -477,6 +478,43 @@ Invoke-RestMethod http://localhost:8009/api/v1/internal/search/reindex -Method P
 
 Expected: `total 60`, `indexed 0` and `unchanged 60` when nothing changed.
 
+### 6.13 Admin back office (auth + order + payment, admin role only)
+
+Staff see every customer's orders and payments, with headline numbers. Only accounts with
+the **admin** role get in: the gateway answers **403** to anyone else, and each service checks
+the role again.
+
+**In the browser**
+
+1. Log out, then log in as `admin@insurewise.in` / `Password@123`. An **Admin** link appears in
+   the header.
+2. **Dashboard** (<http://localhost:5173/admin>): customers (and new ones this week), orders,
+   policies issued, net premium (paid minus refunded), payments received, refunds, a 7-day
+   orders chart, orders by status (click one to filter) and the newest sign-ups.
+3. **Orders**: search by order ref, policy number, name, e-mail or policy, and filter by
+   status. Open an order to see the buyer, policy dates, payment and history.
+4. On an issued health or term order within its free-look period, **Cancel and refund** →
+   confirm. The order becomes *Refunded*, its history says *by an administrator*, and the
+   customer gets a refund e-mail. The same rules as for customers apply (no free-look on
+   motor).
+5. **Payments**: every payment attempt with method, status, amount and refunds.
+6. Log in as `demo@insurewise.in` and open <http://localhost:5173/admin>: *Administrators only*.
+
+**From PowerShell**
+
+```powershell
+$adm = Invoke-RestMethod "$api/auth/login" -Method Post -ContentType 'application/json' `
+    -Body (ToJson @{ email = 'admin@insurewise.in'; password = 'Password@123' })
+$admin = @{ Authorization = "Bearer $($adm.tokens.access_token)" }
+$o = Invoke-RestMethod "$api/orders/admin/stats" -Headers $admin; "$($o.orders_total) orders, $($o.policies_issued) policies"
+(Invoke-RestMethod "$api/orders/admin/orders?status=issued&page_size=3" -Headers $admin).items | Select-Object order_ref, buyer_name, status_label
+Invoke-RestMethod "$api/payments/admin/stats" -Headers $admin
+try { Invoke-RestMethod "$api/orders/admin/stats" -Headers $auth } catch { $_.Exception.Response.StatusCode.value__ }
+```
+
+**Works if:** the admin sees the order and policy counts and a list of issued orders, payment
+stats come back, and the last line (the demo customer's token from section 6) prints **403**.
+
 ---
 
 ## 7. Docker mode (optional): PostgreSQL + Redis
@@ -553,7 +591,8 @@ Tick each line. If all are ticked, your InsureWise installation is complete and 
 | 16 | Smart search | section 6.12 | intent chips, quoted brochure lines, honest partial matches |
 | 17 | Ask about a policy | section 6.12 | 20% co-pay answer citing line 16 |
 | 18 | AI mode (optional) | sections 3b, 6.12 | `mode: ai` with one-line summaries |
-| 19 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
+| 19 | Admin back office | section 6.13 | dashboard numbers for admin; 403 for customers |
+| 20 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
 
 **Where to read more:** `README.md` (overview), `docs\study\` (one chapter per build phase,
 every file explained), `docs\architecture.md`, and `docs\api\` (API contracts).

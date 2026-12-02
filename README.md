@@ -18,6 +18,7 @@ learning project, with a study guide of about 600 pages that explains every file
 | 🧮 **Cover planner:** "how much insurance do I actually need?" for term life, health and motor, in plain language with the maths shown | optional (saves plans) | coverage-advisor |
 | 🔎 **Smart search (RAG):** describe what you need in plain English ("cover for my parents under 25k, no co-pay"); each result says what it meets and what it doesn't, quoting the exact brochure lines, and you can ask follow-up questions answered only from that policy's brochure | no | policy-search (Azure AI Foundry, optional; local Chroma vectors) |
 | 🛒 **Buy a policy:** browse, compare, get a live quote, pay (simulated), get the policy issued and emailed, cancel within the free-look period for a pro-rata refund | to buy | catalogue, order, payment, notification |
+| 🧑‍💼 **Admin back office:** dashboard (customers, orders, net premium, payments, refunds, 7-day trend), all orders and payments with search and filters, cancel or refund an order under the same rules as customers | admin role (`admin@insurewise.in`) | gateway, auth, order, payment |
 
 All insurers, products, vehicles and people are **fictional**, and payments are **simulated**: no
 real money or card data is ever involved.
