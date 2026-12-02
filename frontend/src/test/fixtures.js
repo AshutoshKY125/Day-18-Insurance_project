@@ -229,3 +229,94 @@ export function order(overrides = {}) {
     ...overrides,
   };
 }
+
+/** Admin dashboard: copied from live GET /auth|orders|payments/admin/stats (2026-12-02). */
+export const adminUserStats = {
+  users_total: 68,
+  customers: 67,
+  admins: 1,
+  active: 68,
+  new_last_7_days: 18,
+  recent: [
+    {
+      id: 68,
+      full_name: 'Test User',
+      email: 'user1404941690@example.com',
+      role: 'customer',
+      created_at: '2026-12-02T04:18:50.241123Z',
+    },
+    {
+      id: 67,
+      full_name: 'Smoke Test',
+      email: 'smoke.e821e5c1@example.in',
+      role: 'customer',
+      created_at: '2026-12-01T17:47:31.685842Z',
+    },
+  ],
+};
+
+export const adminOrderStats = {
+  orders_total: 115,
+  by_status: {
+    cancelled: 2,
+    issued: 95,
+    payment_failed: 8,
+    pending_payment: 5,
+    refunded: 5,
+  },
+  policies_issued: 100,
+  revenue_paise: 190460371,
+  refunded_paise: 14444555,
+  net_revenue_paise: 176015816,
+  last_7_days: [
+    {
+      date: '2026-11-26',
+      orders: 0,
+      revenue_paise: 0,
+    },
+    {
+      date: '2026-11-27',
+      orders: 0,
+      revenue_paise: 0,
+    },
+    {
+      date: '2026-11-28',
+      orders: 0,
+      revenue_paise: 0,
+    },
+    {
+      date: '2026-11-29',
+      orders: 0,
+      revenue_paise: 0,
+    },
+    {
+      date: '2026-11-30',
+      orders: 0,
+      revenue_paise: 0,
+    },
+    {
+      date: '2026-12-01',
+      orders: 114,
+      revenue_paise: 187571460,
+    },
+    {
+      date: '2026-12-02',
+      orders: 1,
+      revenue_paise: 2888911,
+    },
+  ],
+};
+
+export const adminPaymentStats = {
+  payments_total: 132,
+  by_status: {
+    canceled: 2,
+    failed: 25,
+    refunded: 5,
+    requires_payment: 5,
+    succeeded: 95,
+  },
+  captured_paise: 190460371,
+  refunded_paise: 14444555,
+  refunds_count: 5,
+};

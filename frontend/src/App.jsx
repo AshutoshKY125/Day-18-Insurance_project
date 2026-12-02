@@ -1,8 +1,13 @@
 import { Route, Routes } from 'react-router-dom';
 
 import { Layout } from './components/Layout.jsx';
+import { RequireAdmin } from './components/RequireAdmin.jsx';
 import { RequireAuth } from './components/RequireAuth.jsx';
 import { AccountPage } from './pages/AccountPage.jsx';
+import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
+import { AdminOrderPage } from './pages/AdminOrderPage.jsx';
+import { AdminOrdersPage } from './pages/AdminOrdersPage.jsx';
+import { AdminPaymentsPage } from './pages/AdminPaymentsPage.jsx';
 import { AnalysisHistoryPage } from './pages/AnalysisHistoryPage.jsx';
 import { AnalysisPage } from './pages/AnalysisPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
@@ -26,6 +31,7 @@ import { VehicleCheckPage } from './pages/VehicleCheckPage.jsx';
 /** Every URL in the app. Pages that need a login are wrapped in <RequireAuth>. */
 export function App() {
   const auth = (page) => <RequireAuth>{page}</RequireAuth>;
+  const admin = (page) => <RequireAdmin>{page}</RequireAdmin>;
 
   return (
     <Routes>
@@ -54,6 +60,10 @@ export function App() {
         <Route path="planner/plans" element={auth(<SavedPlansPage />)} />
         <Route path="planner/plans/:id" element={auth(<SavedPlanPage />)} />
 
+        <Route path="admin" element={admin(<AdminDashboardPage />)} />
+        <Route path="admin/orders" element={admin(<AdminOrdersPage />)} />
+        <Route path="admin/orders/:orderId" element={admin(<AdminOrderPage />)} />
+        <Route path="admin/payments" element={admin(<AdminPaymentsPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

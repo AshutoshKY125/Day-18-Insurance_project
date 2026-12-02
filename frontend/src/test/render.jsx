@@ -31,15 +31,23 @@ function LocationProbe() {
  * @param {string|object} [options.route] initial URL, or { pathname, state }
  * @param {string} [options.path] route pattern the page is mounted at, e.g. "/orders/:orderId"
  * @param {'guest'|'authenticated'|'loading'} [options.auth]
+ * @param {'customer'|'admin'} [options.role] role of the authenticated user
  * @param {Record<string, JSX.Element>} [options.extraRoutes] other routes (navigation targets)
  */
 export function renderPage(
   ui,
-  { route = '/', path = '*', auth = 'guest', extraRoutes = {}, userEventOptions } = {},
+  {
+    route = '/',
+    path = '*',
+    auth = 'guest',
+    role = 'customer',
+    extraRoutes = {},
+    userEventOptions,
+  } = {},
 ) {
   const authValue = {
     status: auth,
-    user: auth === 'authenticated' ? DEMO_USER : null,
+    user: auth === 'authenticated' ? { ...DEMO_USER, role } : null,
     login: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),

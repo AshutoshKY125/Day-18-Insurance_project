@@ -1,0 +1,105 @@
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .kpis {
+    grid-template-columns: repeat(3, 1fr); /* six numbers: two even rows */
+  }
+}
+
+.kpi {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kpiLabel,
+.kpiHint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.kpiValue {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-4);
+}
+
+.h2 {
+  margin-top: 0;
+  font-size: var(--font-size-lg);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.trend {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.barTrack {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 2.25rem;
+  height: 7rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+}
+
+.dayCount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dayLabel {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}

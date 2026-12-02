@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as admin from './admin.js';
 import * as advisor from './advisor.js';
 import * as analyzer from './analyzer.js';
 import * as auth from './auth.js';
@@ -96,6 +97,23 @@ describe.each([
   ],
   ['notifications.inbox', () => notifications.listInbox(), 'GET', '/notifications'],
   ['notifications.get', () => notifications.getMessage('n1'), 'GET', '/notifications/n1'],
+  ['admin.users', () => admin.getUserStats(), 'GET', '/auth/admin/stats'],
+  ['admin.orderStats', () => admin.getOrderStats(), 'GET', '/orders/admin/stats'],
+  ['admin.paymentStats', () => admin.getPaymentStats(), 'GET', '/payments/admin/stats'],
+  [
+    'admin.orders',
+    () => admin.listAdminOrders({ status: 'issued', q: '', page: 2 }),
+    'GET',
+    '/orders/admin/orders?status=issued&page=2',
+  ],
+  ['admin.order', () => admin.getAdminOrder('o1'), 'GET', '/orders/admin/orders/o1'],
+  ['admin.cancel', () => admin.cancelAdminOrder('o1'), 'POST', '/orders/admin/orders/o1/cancel'],
+  [
+    'admin.payments',
+    () => admin.listAdminPayments({ page: 1 }),
+    'GET',
+    '/payments/admin/payments?page=1',
+  ],
   ['search.policies', () => search.searchPolicies('health'), 'POST', '/search/policies'],
   ['search.ask', () => search.askPolicy('a-b', 'co-pay?'), 'POST', '/search/ask'],
   ['search.examples', () => search.searchExamples(), 'GET', '/search/examples'],
