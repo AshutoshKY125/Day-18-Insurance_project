@@ -43,6 +43,7 @@ beats cleverness.
 | Data | All data is **synthetic** (Faker + hand-written rules). Never use real people's data. | Owner has no data; privacy. |
 | AI for claims | `claims-service`: deterministic rule checks first, then ONE gpt-4.1 call (Azure AI Foundry, strict JSON schema, temperature 0) that must cite every point; code verifies each quote and adjusts the confidence. **The AI recommends, a human decides**: the claim always waits for an admin's APPROVE/REJECT. Model off/down → rules-only assessment. Customers never see the AI's working paper. | Owner's feature; human in the loop for money and health data. ADR 0020. |
 | AI for e-KYC | `kyc-service`: ONE gpt-4.1 vision call reports what the images show (strict JSON); **code decides**: objective failures reject, judgement calls (face, gesture, real person, tampering, duplicates) go to **manual review**, all-pass verifies. Liveness gesture is checked **blind** (the model is not told which gesture was asked). ID numbers stored masked + HMAC; images re-encoded (EXIF stripped), private, model reads them via 10-minute SAS links. | Identity data is the most sensitive data we hold. ADR 0021. |
+| Guardrails | **AI**: every text that reaches a model goes through `insurewise_common.ai_guardrails` (prompt-injection screening, PII redaction in and out, untrusted-content fencing); search refuses injections, claims flag + cap, e-KYC refuses in typed fields. **Admin**: personal contact data masked by default; reveal needs an `X-Access-Reason` (logged); the gateway writes every admin request to an append-only access log; no one decides their own claim/KYC. | Owner's feature; DPDP Act, least privilege, separation of duties. ADR 0022, `docs/guardrails/README.md`. |
 | File storage | **Azure Blob Storage** behind `insurewise_common.blob.BlobStore`; local default is the **Azurite** emulator (`UseDevelopmentStorage=true`, started by `run-all.ps1`, an `azurite` container in Docker). Used for PDFs users opt in to keep (analyzer) and policy certificates (orders). Files are served only through our authenticated APIs. Optional: off/down degrades gracefully. | Owner has a storage account; Azure-ready, free locally. ADR 0019. |
 | Git | Repo is pushed to GitHub by the owner at the end. Claude commits only when asked. | Owner's choice. |
 
@@ -243,7 +244,10 @@ logic; business logic never imports FastAPI/Flask request objects.
 - Validate uploads: PDF only (magic bytes `%PDF`), max 10 MB, never execute or store with user-given filename
   (blob names are built from our own ids, e.g. `analyses/<uuid>.pdf`). Store an upload only with the
   user's opt-in, and delete it with the record it belongs to. Containers are private.
-- Mask PII in logs (email → `a***@domain`, phone → last 4 digits).
+- Mask PII in logs (email → `a***@domain`, phone → last 4 digits) **and in admin views**; unmasked
+  contact data only through a reveal endpoint that requires `access_reason` (ADR 0022).
+- Text sent to an LLM goes through `ai_guardrails` (`scan_injection`, `redact_pii`, `fence`).
+- Admin decisions on a customer's case call `forbid_self_decision`.
 - Payment service is a mock — it must never accept or store real card numbers.
 
 ### Frontend
@@ -254,7 +258,11 @@ logic; business logic never imports FastAPI/Flask request objects.
   timeouts, single-flight token refresh). One thin module per service in `src/api/`, pinned by
   `api/endpoints.test.js`.
 - Access token in memory only; refresh token in `sessionStorage` (ADR 0013). Never
-  `localStorage`, never `dangerouslySetInnerHTML`.
+  `localStorage` for anything sensitive (the only value there is the light/dark theme choice),
+  never `dangerouslySetInnerHTML`.
+- Theme: colours are CSS variables in `styles/global.css` (light default, dark via
+  `data-theme="dark"` or the system setting); `public/theme-init.js` applies a saved choice before
+  the first paint. Use tokens, never hard-coded colours.
 - Money: accept rupees as text, convert with `utils/money.js::rupeesToPaise` (string maths,
   never `Number(x) * 100`); send paise. Dates display in IST (`utils/dates.js`).
 - The client never sends prices. Client-side rules only mirror server rules for fast feedback.
@@ -368,6 +376,7 @@ Each phase also adds/updates its chapter in `docs/study/`.
 | 15 | *Blob storage:* Azure Blob / Azurite behind `BlobStore`; kept policy PDFs (analyzer), policy certificates (orders) ✅ |
 | 16 | *Claims:* `claims-service`, claim form + proof PDFs, AI assessment (gpt-4.1) with verified citations, validator dashboard, fake claims (`seed-claims.ps1`) (built; review pending) |
 | 17 | *e-KYC:* `kyc-service`, React wizard with webcam selfie + random gesture, gpt-4.1 Vision via SAS links, decision rules, admin review, audit log, drawn fake data (`seed-kyc.ps1`) (built; review pending) |
+| 18 | *Guardrails + UI:* AI guardrails (injection, PII, fencing), admin masking/reveal/access log/no self-decisions, minimal light UI with a dark/light toggle (built; review pending) |
 
 Phases 10–14 are detailed in `docs/smart-search/plan.md` (status, what was built, what is next).
 

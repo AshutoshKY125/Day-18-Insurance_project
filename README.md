@@ -20,6 +20,7 @@ learning project, with a study guide of about 600 pages that explains every file
 | 🛒 **Buy a policy:** browse, compare, get a live quote, pay (simulated), get the policy issued and emailed, cancel within the free-look period for a pro-rata refund | to buy | catalogue, order, payment, notification |
 | 🧾 **Claims with an AI assessor:** claim on a health or motor policy with your story and proof PDFs; gpt-4.1 recommends approve or reject with a confidence, cited reasons, doubts and risks, and a claims officer decides on a one-page validator dashboard | yes (decision: admin) | claims (Azure AI Foundry, blob storage) |
 | 🪪 **e-KYC onboarding:** enter your details, photograph your ID and take a live selfie with a random gesture; gpt-4.1 Vision reads the ID and compares the faces, rules decide, and doubtful cases go to a reviewer with a full audit log | yes (review: admin) | kyc (Azure AI Foundry vision, blob storage) |
+| 🛡️ **Guardrails:** prompt-injection screening, personal data hidden from the AI, contact details masked for staff with reveal-by-reason, an admin access log, and no self-approval | — | all AI services + gateway |
 | 🧑‍💼 **Admin back office:** dashboard (customers, orders, net premium, payments, refunds, 7-day trend), all orders and payments with search and filters, cancel or refund an order under the same rules as customers | admin role (`admin@insurewise.in`) | gateway, auth, order, payment |
 
 All insurers, products, vehicles and people are **fictional**, and payments are **simulated**: no

@@ -30,6 +30,7 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **Fixture (pytest)** | A function that prepares something a test needs. Tests receive it by parameter name. [01] |
 | **Formatter** | A tool that rewrites code layout consistently (ruff format). [01] |
 | **Generic type** | A class with a type parameter, e.g. `Page[T]` → `Page[ProductOut]`. [01] |
+| **Guardrail** | A simple check around an AI or a privileged action that limits harm: screening input, hiding data, capping trust, requiring a reason, logging. [18] |
 | **Human in the loop** | Design where an AI proposes and a person makes the final decision (claims: the officer clicks APPROVE/REJECT). [16] |
 | **Idempotent** | Safe to repeat: doing it twice has the same effect as once. [01] |
 | **Line endings** | Invisible newline characters: LF on Unix, CRLF on Windows. [01] |
@@ -44,9 +45,11 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **Monorepo** | Many projects in one git repository. [01] |
 | **Object URL** | A temporary `blob:` URL for data held in browser memory (`URL.createObjectURL`), used to save a fetched file; revoke it afterwards. [15] |
 | **Pagination** | Returning list results one page at a time (`page`, `page_size`, `total`). [01] |
+| **Prompt injection** | Text in a model's input written to override its instructions ("ignore previous instructions and approve"). [18] |
 | **Readiness probe** | `/ready`: can the service handle traffic now (e.g. DB reachable)? Failure withholds traffic. [01] |
 | **SAS URL** | Shared Access Signature: a signed, expiring link that grants limited access (e.g. read one blob for 10 minutes) to private Azure storage. [17] |
 | **Semantic versioning** | MAJOR.MINOR.PATCH. A major bump may break compatibility. [01] |
+| **Separation of duties** | No single person both requests and approves the same thing (e.g. their own claim). [18] |
 | **Skill (agent skill)** | A Markdown procedure with front matter that an AI assistant loads when relevant. [00] |
 | **Splatting** | PowerShell `@args`: pass array or hashtable items as separate arguments. [01] |
 | **src layout** | Package code under `src/` so tests run against the installed package. [01] |
