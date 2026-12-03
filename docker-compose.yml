@@ -1,4 +1,4 @@
-# InsureWise in Docker: PostgreSQL + Redis + 9 services + the frontend, one command.
+# InsureWise in Docker: PostgreSQL + Redis + Azurite + 10 services + the frontend, one command.
 #
 #   .\scripts\setup.ps1 -SkipSeed -SkipFrontend   # once: creates .env with random secrets
 #   docker compose up --build -d                  # build images and start everything
@@ -20,6 +20,13 @@ x-common-env: &common-env
   ENVIRONMENT: docker
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   INTERNAL_API_KEY: ${INTERNAL_API_KEY:?run .\scripts\setup.ps1 to create .env}
+
+# File storage for the analyzer (kept PDFs) and order-service (policy documents). Default:
+# the Azurite container below, with Azurite's PUBLIC, documented development account and key
+# (not a secret). To use real Azure Blob Storage from Docker, set
+# DOCKER_AZURE_STORAGE_CONNECTION_STRING in .env to your storage account's connection string.
+x-blob-env: &blob-env
+  AZURE_STORAGE_CONNECTION_STRING: "${DOCKER_AZURE_STORAGE_CONNECTION_STRING:-DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;}"
 
 x-python-service: &python-service
   restart: unless-stopped
@@ -68,6 +75,18 @@ services:
       timeout: 3s
       retries: 20
     # Not published: only the gateway, on the private compose network, talks to Redis.
+
+  azurite:
+    # Microsoft's local emulator of Azure Blob Storage (same API, same SDK).
+    image: mcr.microsoft.com/azure-storage/azurite:3.37.0
+    restart: unless-stopped
+    # Blob service only. --skipApiVersionCheck: accept the newest SDK's API version.
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--blobPort", "10000",
+              "--location", "/data", "--skipApiVersionCheck"]
+    volumes:
+      - blobdata:/data
+    # Published so Azure Storage Explorer on this computer can browse the files.
+    ports: ["127.0.0.1:10000:10000"]
 
   # ---------------------------------------------------------------- services
   api-gateway:
@@ -123,7 +142,7 @@ services:
         WITH_SAMPLES: "true"     # include reportlab so the demo seed can render sample PDFs
     image: insurewise/policy-analyzer-service:local
     environment:
-      <<: *common-env
+      <<: [*common-env, *blob-env]
       DATABASE_URL: postgresql+psycopg://analyzer:${ANALYZER_DB_PASSWORD}@postgres:5432/analyzer
       RUN_SEED: "true"
     ports: ["127.0.0.1:8003:8003"]
@@ -154,7 +173,7 @@ services:
     build: { context: ., dockerfile: services/order-service/Dockerfile }
     image: insurewise/order-service:local
     environment:
-      <<: *common-env
+      <<: [*common-env, *blob-env]
       DATABASE_URL: postgresql+psycopg://orders:${ORDER_DB_PASSWORD}@postgres:5432/orders
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?run .\scripts\setup.ps1}
       CATALOGUE_SERVICE_URL: http://catalogue-service:8002
@@ -206,4 +225,5 @@ services:
     ports: ["127.0.0.1:5173:8080"]
 
 volumes:
+  blobdata: # Azurite's files (kept PDFs, policy documents); deleted by "down -v"
   pgdata:   # named volume: the database survives "docker compose down" (not "down -v")

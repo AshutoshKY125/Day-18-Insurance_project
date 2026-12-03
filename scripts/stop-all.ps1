@@ -25,7 +25,7 @@ if (Test-Path $pidFile) {
     Remove-Item $pidFile
 }
 
-$ports = @($Services | ForEach-Object { $_.Port }) + $FrontendPort
+$ports = @($Services | ForEach-Object { $_.Port }) + $FrontendPort + $AzuritePort
 foreach ($port in $ports) {
     $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
     foreach ($conn in $listeners) {

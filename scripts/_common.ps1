@@ -40,6 +40,10 @@ $CommonLibPath = Join-Path $RepoRoot 'libs\insurewise-common'
 $FrontendPath  = Join-Path $RepoRoot 'frontend'
 $FrontendPort  = 5173
 $RunDir        = Join-Path $RepoRoot '.run'
+# Azurite: local emulator of Azure Blob Storage (installed by setup.ps1, started by run-all.ps1)
+$AzuritePath   = Join-Path $RepoRoot 'scripts\azurite'
+$AzuriteData   = Join-Path $RepoRoot 'data\azurite'
+$AzuritePort   = 10000
 
 function Get-ExistingServices {
     <#
@@ -133,6 +137,41 @@ function New-RandomSecret {
     $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     ([Convert]::ToBase64String($bytes)).Replace('+', '-').Replace('/', '_').TrimEnd('=')
+}
+
+function Get-RootEnvValue {
+    <# The value of KEY in the root .env, or '' when the file or the key is missing. #>
+    param([string]$Key)
+    $rootEnv = Join-Path $RepoRoot '.env'
+    if (-not (Test-Path $rootEnv)) { return '' }
+    foreach ($line in Get-Content $rootEnv) {
+        if ($line -match "^$Key=(.*)$") { return $Matches[1].Trim() }
+    }
+    return ''
+}
+
+function Test-UsesAzurite {
+    <# True when the root .env points blob storage at the local Azurite emulator. #>
+    $value = Get-RootEnvValue -Key 'AZURE_STORAGE_CONNECTION_STRING'
+    return ($value -match '(?i)UseDevelopmentStorage=true') -or ($value -match '127\.0\.0\.1:10000')
+}
+
+function Test-PortOpen {
+    <# Returns $true if something accepts TCP connections on 127.0.0.1:<port>. #>
+    param([int]$Port, [int]$TimeoutMs = 500)
+    $client = New-Object System.Net.Sockets.TcpClient
+    try {
+        $attempt = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
+        if ($attempt.AsyncWaitHandle.WaitOne($TimeoutMs)) {
+            $client.EndConnect($attempt)
+            return $true
+        }
+        return $false
+    } catch {
+        return $false
+    } finally {
+        $client.Close()
+    }
 }
 
 function Test-ServiceHealth {

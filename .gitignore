@@ -37,6 +37,8 @@ logs/
 
 # ---------- Generated data ----------
 data/sample-policies/
+# Azurite (local blob storage emulator) files
+data/azurite/
 docs/*.pdf
 scripts/study_pdf/build/
 

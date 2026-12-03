@@ -96,6 +96,18 @@ foreach ($svc in $services) {
     }
 }
 
+# ---------------------------------------------------------------- Azurite
+if ((-not $SkipFrontend) -and (-not $Only) -and $hasNode) {
+    Write-Step 'Azurite (local Azure Blob Storage emulator): npm install'
+    Push-Location $AzuritePath
+    try {
+        Invoke-Native { npm install --no-fund --no-audit } 'npm install (azurite)'
+        Write-Ok 'Azurite installed (run-all.ps1 starts it)'
+    } finally {
+        Pop-Location
+    }
+}
+
 # ---------------------------------------------------------------- frontend
 if ((-not $SkipFrontend) -and (Test-FrontendExists) -and (-not $Only)) {
     Write-Step 'Frontend: npm install'

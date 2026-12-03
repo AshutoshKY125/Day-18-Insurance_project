@@ -33,4 +33,14 @@ $rows = foreach ($svc in $Services) {
     }
 }
 
+if (Test-UsesAzurite) {
+    $rows = @($rows) + [pscustomobject]@{
+        Service = 'azurite (blob storage)'
+        Port    = $AzuritePort
+        Health  = $(if (Test-PortOpen -Port $AzuritePort) { 'UP' } else { 'DOWN' })
+        Ready   = '-'
+        Docs    = ''
+    }
+}
+
 $rows | Format-Table -AutoSize

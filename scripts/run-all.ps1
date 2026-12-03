@@ -35,6 +35,25 @@ if ($services.Count -eq 0 -and -not (Test-FrontendExists)) {
 New-Item -ItemType Directory -Force -Path $RunDir | Out-Null
 $pids = @{}
 
+# Blob storage emulator first: the analyzer and order-service store files in it.
+if ((-not $Only) -and (Test-UsesAzurite)) {
+    $azuriteExe = Join-Path $AzuritePath 'node_modules\.bin\azurite-blob.cmd'
+    if (Test-PortOpen -Port $AzuritePort) {
+        Write-Warn "azurite: something already listens on port $AzuritePort - skipped."
+    } elseif (-not (Test-Path $azuriteExe)) {
+        Write-Warn 'azurite: not installed. Run .\scripts\setup.ps1 (file storage stays off until then).'
+    } else {
+        New-Item -ItemType Directory -Force -Path $AzuriteData | Out-Null
+        $serverCmd = "& '$azuriteExe' --blobHost 127.0.0.1 --blobPort $AzuritePort --location '$AzuriteData' --skipApiVersionCheck"
+        $command = "`$Host.UI.RawUI.WindowTitle = 'azurite :$AzuritePort'; $serverCmd"
+        $proc = Start-Process -FilePath 'powershell.exe' `
+            -ArgumentList @('-NoExit', '-NoProfile', '-Command', $command) `
+            -WorkingDirectory $AzuritePath -PassThru
+        $pids['azurite'] = $proc.Id
+        Write-Ok "azurite :$AzuritePort started (window PID $($proc.Id))"
+    }
+}
+
 foreach ($svc in $services) {
     if (-not (Test-Path $svc.Python)) {
         Write-Warn "$($svc.Name): no venv. Run .\scripts\setup.ps1 first."
