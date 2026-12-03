@@ -47,6 +47,13 @@ def test_every_template_has_both_formats(template):
         "order_ref": "ORD-1",
         "method": "UPI",
         "reason": "Declined",
+        # claims-service templates
+        "claim_ref": "CLM-2026-000001",
+        "claim_type": "Hospitalisation (reimbursement)",
+        "amount": "Rs. 1,000.00",
+        "claimed": "Rs. 1,000.00",
+        "approved": "Rs. 900.00",
+        "note": "Approved after review.",
     }
     subject, text, html = render(template, data)
     assert subject and text and "<html" in html

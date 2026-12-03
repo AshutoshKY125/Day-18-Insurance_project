@@ -21,6 +21,9 @@ SUBJECTS = {
     "payment_failed": "Your payment did not go through",
     "order_cancelled": "Your order {{ order_ref }} was cancelled",
     "refund_processed": "Refund of {{ amount_paise | inr }} processed",
+    "claim_received": "We received your claim {{ claim_ref }}",
+    "claim_approved": "Your claim {{ claim_ref }} is approved",
+    "claim_rejected": "Decision on your claim {{ claim_ref }}",
 }
 
 

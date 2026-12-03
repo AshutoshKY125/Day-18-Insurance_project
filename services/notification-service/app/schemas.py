@@ -12,6 +12,9 @@ TemplateName = Literal[
     "payment_failed",
     "order_cancelled",
     "refund_processed",
+    "claim_received",
+    "claim_approved",
+    "claim_rejected",
 ]
 
 

@@ -1,0 +1,7 @@
+{% extends "base.html.j2" %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Good news: your claim {{ claim_ref }} on policy {{ policy_number }} is approved. Approved amount: {{ approved }} (you claimed {{ claimed }}).</p>
+<p>Note from the claims officer: {{ note }}</p>
+<p>The amount will be paid to your registered bank account (demo: no money moves).</p>
+{% endblock %}
