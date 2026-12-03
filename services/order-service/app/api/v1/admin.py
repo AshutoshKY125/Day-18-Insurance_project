@@ -3,15 +3,17 @@
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
-from app.api.deps import clients, notify_later, require_admin
+from app.api.deps import clients, get_blob_store, notify_later, pdf_response, require_admin
 from app.clients.services import Clients
 from app.database import get_db
 from app.domain.state import OrderStatus
 from app.schemas import AdminOrderItem, AdminOrderOut, OrderStats
 from app.services import admin as service
+from app.services import documents
+from insurewise_common.blob import BlobStore
 from insurewise_common.pagination import Page, PageParams
 
 DbDep = Annotated[Session, Depends(get_db)]
@@ -38,6 +40,22 @@ def list_orders(
 @router.get("/orders/{order_id}", response_model=AdminOrderOut, summary="Any order, with buyer")
 def get_order(order_id: str, db: DbDep) -> AdminOrderOut:
     return service.get_order(db, order_id)
+
+
+@router.get(
+    "/orders/{order_id}/document",
+    summary="Any issued policy's certificate (PDF)",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "The policy certificate"},
+        409: {"description": "POLICY_NOT_ISSUED: only active policies have a document"},
+    },
+)
+def policy_document(
+    order_id: str, db: DbDep, store: Annotated[BlobStore | None, Depends(get_blob_store)]
+) -> Response:
+    order = service.find(db, order_id)
+    return pdf_response(documents.file_name(order), documents.document_for(order, store))
 
 
 @router.post(

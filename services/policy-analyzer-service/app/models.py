@@ -1,8 +1,9 @@
 """ORM model: a saved analysis report (only for logged-in users who choose to upload).
 
-Privacy by design: the uploaded PDF itself is NEVER stored, only the findings (which
-quote short excerpts) and a SHA-256 fingerprint of the file. A fingerprint lets us spot
-duplicates without keeping the document.
+Privacy by design: the uploaded PDF is stored ONLY when a logged-in user ticks "keep a
+copy" (then in blob storage, never in this database, and erased with the report). Otherwise
+only the findings (which quote short excerpts) and a SHA-256 fingerprint are kept. A
+fingerprint lets us spot duplicates without keeping the document.
 """
 
 import uuid
@@ -40,4 +41,6 @@ class Analysis(Base):
     medium_count: Mapped[int]
     good_count: Mapped[int]
     report: Mapped[dict[str, Any]] = mapped_column(JSON)
+    # Blob name of the kept original ("analyses/<public_id>.pdf"), or None if not kept.
+    original_blob: Mapped[str | None] = mapped_column(String(80), default=None)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)

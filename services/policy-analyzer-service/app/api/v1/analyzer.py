@@ -5,13 +5,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_gate, optional_user, require_user, settings_dep
+from app.api.deps import get_blob_store, get_gate, optional_user, require_user, settings_dep
 from app.config import Settings
 from app.database import get_db
 from app.schemas import AnalysisListItem, AnalysisReport, PolicyTypeHint, RuleInfo
 from app.services import analysis as service
 from app.services.analysis import AnalysisGate
+from insurewise_common.blob import BlobStore
 from insurewise_common.errors import PayloadTooLargeError
+from insurewise_common.headers import attachment_disposition
 from insurewise_common.pagination import Page, PageParams
 from insurewise_common.security import CurrentUser
 
@@ -19,6 +21,7 @@ router = APIRouter(prefix="/analyzer", tags=["analyzer"])
 
 DbDep = Annotated[Session, Depends(get_db)]
 SettingsDep = Annotated[Settings, Depends(settings_dep)]
+StoreDep = Annotated[BlobStore | None, Depends(get_blob_store)]
 
 
 @router.post(
@@ -40,7 +43,11 @@ def create_analysis(
     settings: SettingsDep,
     gate: Annotated[AnalysisGate, Depends(get_gate)],
     user: Annotated[CurrentUser | None, Depends(optional_user)],
+    store: StoreDep,
     policy_type: Annotated[PolicyTypeHint, Form()] = PolicyTypeHint.AUTO,
+    keep_original: Annotated[
+        bool, Form(description="Logged in only: keep a copy of the PDF to download later.")
+    ] = False,
 ) -> AnalysisReport:
     """Guests get the report only; logged-in users also get it saved (201) to their history.
 
@@ -61,7 +68,9 @@ def create_analysis(
     if user is None:
         return report
     response.status_code = status.HTTP_201_CREATED
-    return service.save(db, user.id, report, len(data))
+    return service.save(
+        db, user.id, report, len(data), original=data if keep_original else None, store=store
+    )
 
 
 @router.get("/analyses", response_model=Page[AnalysisListItem], summary="My saved analyses")
@@ -81,15 +90,45 @@ def get_analysis(
     return service.get_for_user(db, user.id, analysis_id)
 
 
+@router.get(
+    "/analyses/{analysis_id}/original",
+    summary="Download the PDF you chose to keep",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "The original PDF"},
+        404: {"description": "ANALYSIS_NOT_FOUND or ORIGINAL_NOT_KEPT"},
+        503: {"description": "File storage is down (STORAGE_UNAVAILABLE)"},
+    },
+)
+def download_original(
+    analysis_id: str,
+    db: DbDep,
+    store: StoreDep,
+    user: Annotated[CurrentUser, Depends(require_user)],
+) -> Response:
+    file_name, data = service.original_for_user(db, user.id, analysis_id, store)
+    return Response(
+        content=data,
+        media_type=service.PDF_CONTENT_TYPE,
+        headers={
+            "Content-Disposition": attachment_disposition(file_name),
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
 @router.delete(
     "/analyses/{analysis_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete a saved report (right to erasure)",
 )
 def delete_analysis(
-    analysis_id: str, db: DbDep, user: Annotated[CurrentUser, Depends(require_user)]
+    analysis_id: str,
+    db: DbDep,
+    store: StoreDep,
+    user: Annotated[CurrentUser, Depends(require_user)],
 ) -> Response:
-    service.delete_for_user(db, user.id, analysis_id)
+    service.delete_for_user(db, user.id, analysis_id, store)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

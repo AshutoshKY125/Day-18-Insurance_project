@@ -5,6 +5,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["INTERNAL_API_KEY"] = "test-internal-key-" + "y" * 32
 os.environ["LOG_LEVEL"] = "WARNING"
+os.environ["AZURE_STORAGE_CONNECTION_STRING"] = ""  # tests use an in-memory store
 
 import io
 from xml.sax.saxutils import escape

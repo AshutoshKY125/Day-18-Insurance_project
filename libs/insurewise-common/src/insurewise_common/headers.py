@@ -19,3 +19,20 @@ USER_ROLE_HEADER = "X-User-Role"
 
 #: Client-chosen key that makes a retried POST safe (payments, orders).
 IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
+
+
+def attachment_disposition(file_name: str) -> str:
+    """``Content-Disposition`` value that makes the browser download ``file_name``.
+
+    HTTP headers are Latin-1, so a name like "पॉलिसी.pdf" cannot go in ``filename=`` as is.
+    We send an ASCII fallback plus the exact name in ``filename*`` (RFC 6266 / RFC 5987),
+    which every current browser prefers.
+    """
+    from urllib.parse import quote
+
+    unsafe = '"\\'
+    fallback = "".join(
+        c if c.isascii() and c.isprintable() and c not in unsafe else "_" for c in file_name
+    )
+    fallback = fallback or "download"
+    return f"attachment; filename=\"{fallback}\"; filename*=UTF-8''{quote(file_name)}"

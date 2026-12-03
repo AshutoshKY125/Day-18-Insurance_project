@@ -65,6 +65,9 @@ class AnalysisReport(BaseModel):
     disclaimer: str
     analysed_at: datetime
     processing_ms: int
+    original_kept: bool = Field(
+        default=False, description="A copy of the PDF is stored and can be downloaded again."
+    )
 
 
 class AnalysisListItem(BaseModel):
@@ -74,6 +77,7 @@ class AnalysisListItem(BaseModel):
     high_count: int
     medium_count: int
     good_count: int
+    original_kept: bool = False
     created_at: datetime
 
 

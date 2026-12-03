@@ -1,9 +1,11 @@
 import threading
 
-from app.api.deps import get_gate, settings_dep
+from app.api.deps import get_blob_store, get_gate, settings_dep
 from app.config import get_settings
+from app.main import app
 from app.seed import seed
 from app.services.analysis import AnalysisGate, safe_file_name
+from insurewise_common.blob import InMemoryBlobStore
 from tests.conftest import make_pdf
 
 URL = "/api/v1/analyzer/analyses"
@@ -138,6 +140,100 @@ def test_delete_own_report(client, sample_pdf, as_user):
     saved = _upload(client, sample_pdf("health_02_budget")[0], headers=as_user(7)).json()
     assert client.delete(f"{URL}/{saved['id']}", headers=as_user(7)).status_code == 204
     assert client.get(f"{URL}/{saved['id']}", headers=as_user(7)).status_code == 404
+
+
+# ------------------------------------------------------------------ kept originals (blob)
+def _with_store(store):
+    app.dependency_overrides[get_blob_store] = lambda: store
+    return store
+
+
+def test_original_is_not_kept_unless_asked(client, sample_pdf, as_user):
+    store = _with_store(InMemoryBlobStore())
+    saved = _upload(client, sample_pdf("health_02_budget")[0], headers=as_user(7)).json()
+    assert saved["original_kept"] is False
+    assert store.files == {}
+    response = client.get(f"{URL}/{saved['id']}/original", headers=as_user(7))
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "ORIGINAL_NOT_KEPT"
+
+
+def test_guest_original_is_never_kept(client, sample_pdf):
+    store = _with_store(InMemoryBlobStore())
+    report = _upload(client, sample_pdf("health_02_budget")[0], keep_original="true").json()
+    assert report["saved"] is False and report["original_kept"] is False
+    assert store.files == {}
+
+
+def test_kept_original_can_be_downloaded_by_owner_only(client, sample_pdf, as_user):
+    store = _with_store(InMemoryBlobStore())
+    pdf = sample_pdf("health_02_budget")[0]
+    saved = _upload(client, pdf, name="पॉलिसी.pdf", headers=as_user(7), keep_original="true").json()
+    assert saved["original_kept"] is True
+    assert list(store.files) == [f"analyses/{saved['id']}.pdf"]
+
+    listing = client.get(URL, headers=as_user(7)).json()
+    assert listing["items"][0]["original_kept"] is True
+    assert client.get(f"{URL}/{saved['id']}", headers=as_user(7)).json()["original_kept"]
+
+    response = client.get(f"{URL}/{saved['id']}/original", headers=as_user(7))
+    assert response.status_code == 200
+    assert response.content == pdf
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-disposition"].startswith("attachment;")
+    assert response.headers["cache-control"] == "private, no-store"
+
+    assert client.get(f"{URL}/{saved['id']}/original", headers=as_user(8)).status_code == 404
+
+
+def test_storage_outage_still_saves_the_report(client, sample_pdf, as_user):
+    _with_store(InMemoryBlobStore(fail=True))
+    response = _upload(
+        client, sample_pdf("health_02_budget")[0], headers=as_user(7), keep_original="true"
+    )
+    assert response.status_code == 201
+    assert response.json()["saved"] is True and response.json()["original_kept"] is False
+
+
+def test_storage_switched_off_still_saves_the_report(client, sample_pdf, as_user):
+    _with_store(None)
+    saved = _upload(
+        client, sample_pdf("health_02_budget")[0], headers=as_user(7), keep_original="true"
+    ).json()
+    assert saved["saved"] is True and saved["original_kept"] is False
+
+
+def test_delete_also_erases_the_kept_pdf(client, sample_pdf, as_user):
+    store = _with_store(InMemoryBlobStore())
+    saved = _upload(
+        client, sample_pdf("health_02_budget")[0], headers=as_user(7), keep_original="true"
+    ).json()
+    assert client.delete(f"{URL}/{saved['id']}", headers=as_user(7)).status_code == 204
+    assert store.files == {}
+
+
+def test_delete_waits_for_storage_when_it_is_down(client, sample_pdf, as_user):
+    store = _with_store(InMemoryBlobStore())
+    saved = _upload(
+        client, sample_pdf("health_02_budget")[0], headers=as_user(7), keep_original="true"
+    ).json()
+    store.fail = True
+    response = client.delete(f"{URL}/{saved['id']}", headers=as_user(7))
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "STORAGE_UNAVAILABLE"
+    store.fail = False  # report kept, so the user can retry
+    assert client.delete(f"{URL}/{saved['id']}", headers=as_user(7)).status_code == 204
+    assert store.files == {}
+
+
+def test_download_when_storage_is_down_is_503(client, sample_pdf, as_user):
+    store = _with_store(InMemoryBlobStore())
+    saved = _upload(
+        client, sample_pdf("health_02_budget")[0], headers=as_user(7), keep_original="true"
+    ).json()
+    store.fail = True
+    response = client.get(f"{URL}/{saved['id']}/original", headers=as_user(7))
+    assert response.status_code == 503
 
 
 def test_history_requires_login(client):

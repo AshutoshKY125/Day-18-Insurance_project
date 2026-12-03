@@ -20,10 +20,12 @@ Each change is appended to the order's `history` (audit trail).
 |--------|------|------|---------|
 | POST | `/api/v1/orders` | user + **`Idempotency-Key` header** | Create an order (re-priced via catalogue) and start its payment. 201 new / 200 same key + body |
 | GET | `/api/v1/orders` · `/{id}` | user (owner) | My orders · one order with history, `next_action`, `can_cancel` |
+| GET | `/api/v1/orders/{id}/document` | owner | Policy certificate PDF of an **issued** policy (409 `POLICY_NOT_ISSUED` otherwise) |
 | POST | `/api/v1/orders/{id}/payment` | owner | Start or retry the payment (new intent per attempt) |
 | POST | `/api/v1/orders/{id}/cancel` | owner | Cancel before payment, or free-look cancel (30 days, health/term) with pro-rata refund |
 | GET | `/api/v1/orders/admin/stats` | **admin** | Dashboard: orders by status, policies issued, premium paid/refunded/net, 7-day trend (IST days) |
 | GET | `/api/v1/orders/admin/orders` · `/{id}` | **admin** | All customers' orders (`?status=&q=&page=`; `q` searches ref, policy no., buyer, product) · one order with buyer |
+| GET | `/api/v1/orders/admin/orders/{id}/document` | **admin** | Any issued policy's certificate PDF |
 | POST | `/api/v1/orders/admin/orders/{id}/cancel` | **admin** | Same rules as the customer's cancel (shared `cancel_order`); history notes "by an administrator" |
 | POST | `/api/v1/internal/payment-events` | **HMAC signature** | Webhook from payment-service (never exposed by the gateway) |
 
@@ -43,6 +45,10 @@ Error codes: `IDEMPOTENCY_KEY_REUSED`, `AGE_MISMATCH`, `NOMINEE_REQUIRED`,
 - **Free-look refund moves money first.** If the refund fails, nothing changes (503).
 - **Optimistic locking.** The `version` column makes concurrent updates fail with 409 instead of overwriting each other.
 - Emails are sent **after** the response (BackgroundTasks) and never fail a purchase.
+- **Policy documents never touch the money flow.** The certificate (`app/services/documents.py`,
+  `reportlab`) is rendered on the FIRST download and kept in blob storage (container
+  `policy-documents`, `policies/<order id>.pdf`); later downloads return the stored file. If
+  storage is off or down, a fresh PDF is rendered instead (ADR 0019).
 
 ## Demo data
 

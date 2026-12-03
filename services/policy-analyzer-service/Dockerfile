@@ -20,7 +20,7 @@ RUN if [ "$WITH_SAMPLES" = "true" ]; then \
         pip install -r /tmp/samples.txt; \
     fi
 COPY libs/insurewise-common /tmp/insurewise-common
-RUN pip install "/tmp/insurewise-common[fastapi,db]"
+RUN pip install "/tmp/insurewise-common[fastapi,db,blob]"
 
 FROM python:3.14.10-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"

@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     payment_service_url: str = "http://127.0.0.1:8007"
     notification_service_url: str = "http://127.0.0.1:8008"
 
+    # Where issued policy documents are kept: Azure Blob Storage or Azurite
+    # ("UseDevelopmentStorage=true"). Empty = not stored (rendered on every download).
+    azure_storage_connection_string: SecretStr = SecretStr("")
+    blob_container: str = "policy-documents"
+
     @field_validator("internal_api_key", "payment_webhook_secret")
     @classmethod
     def _long_enough(cls, value: SecretStr) -> SecretStr:

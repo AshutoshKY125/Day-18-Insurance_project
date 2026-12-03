@@ -116,7 +116,8 @@ def create_app(settings: Settings | None = None, *, redis_client: Any | None = N
         allow_credentials=False,  # we use Authorization headers, not cookies
         allow_methods=[*PROXY_METHODS, "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"],
-        expose_headers=["X-Request-ID", "Retry-After"],
+        # Content-Disposition: lets the browser read the file name of PDF downloads.
+        expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
         max_age=600,  # browsers may cache the preflight answer for 10 minutes
     )
 

@@ -54,7 +54,8 @@ def _move(order: Order, trigger: Trigger, note: str) -> None:
     order.status = new
 
 
-def _owned(db: Session, user_id: int, public_id: str) -> Order:
+def owned(db: Session, user_id: int, public_id: str) -> Order:
+    """The user's order, or 404 (also when it belongs to someone else: no existence leak)."""
     order = db.scalar(select(Order).where(Order.public_id == public_id))
     if order is None or order.user_id != user_id:
         raise NotFoundError("Order not found.", code="ORDER_NOT_FOUND")
@@ -174,7 +175,7 @@ def create(
 
 
 def retry_payment(db: Session, user_id: int, public_id: str, clients: Clients) -> Order:
-    order = _owned(db, user_id, public_id)
+    order = owned(db, user_id, public_id)
     if order.status == OrderStatus.PAYMENT_FAILED:
         _move(order, Trigger.RETRY_PAYMENT, "Customer retried the payment")
     elif not (order.status == OrderStatus.PENDING_PAYMENT and order.payment_intent_id is None):
@@ -184,7 +185,7 @@ def retry_payment(db: Session, user_id: int, public_id: str, clients: Clients) -
 
 
 def cancel(db: Session, user_id: int, public_id: str, clients: Clients, notify: Notify) -> Order:
-    return cancel_order(db, _owned(db, user_id, public_id), clients, notify, by="the customer")
+    return cancel_order(db, owned(db, user_id, public_id), clients, notify, by="the customer")
 
 
 def cancel_order(db: Session, order: Order, clients: Clients, notify: Notify, *, by: str) -> Order:
@@ -398,7 +399,7 @@ def to_out(order: Order) -> OrderOut:
 
 
 def get(db: Session, user_id: int, public_id: str) -> OrderOut:
-    return to_out(_owned(db, user_id, public_id))
+    return to_out(owned(db, user_id, public_id))
 
 
 def list_for_user(db: Session, user_id: int, page: PageParams) -> Page[OrderListItem]:

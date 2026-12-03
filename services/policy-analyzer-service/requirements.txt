@@ -7,5 +7,7 @@ python-multipart==0.0.34
 sqlalchemy==2.1.9
 alembic==1.20.1
 pypdf==7.2.0
+# Azure Blob Storage / Azurite client: keeps the PDFs users choose to keep.
+azure-storage-blob==12.31.1
 # PostgreSQL driver, used when DATABASE_URL is postgresql+psycopg://... (Docker).
 psycopg[binary]==3.3.9

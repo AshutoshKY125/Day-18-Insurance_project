@@ -18,11 +18,14 @@ dependencies = [
 fastapi = ["fastapi>=0.115"]
 flask = ["flask>=3.0"]
 db = ["sqlalchemy>=2.0"]
+# Azure Blob Storage / Azurite (insurewise_common.blob)
+blob = ["azure-storage-blob>=12.20,<13"]
 dev = [
     "fastapi>=0.115",
     "httpx2>=2.0", # Starlette's TestClient now prefers httpx2 over httpx
     "flask>=3.0",
     "sqlalchemy>=2.0",
+    "azure-storage-blob>=12.20,<13",
     "pytest>=8",
     "pytest-cov>=5",
     "respx>=0.22",

@@ -188,6 +188,23 @@ def test_cors_preflight_for_allowed_origin(client):
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
 
 
+def test_pdf_download_name_is_readable_cross_origin(client, auth_upstream):
+    """The frontend (another origin) must be able to read Content-Disposition."""
+    disposition = 'attachment; filename="IW-HLT-2026-000042.pdf"'
+    auth_upstream.post(LOGIN).mock(
+        return_value=httpx.Response(
+            200,
+            content=b"%PDF-1.7",
+            headers={"Content-Type": "application/pdf", "Content-Disposition": disposition},
+        )
+    )
+    response = client.post(LOGIN, headers={"Origin": "http://localhost:5173"})
+    assert response.content == b"%PDF-1.7"
+    assert response.headers["content-disposition"] == disposition
+    exposed = response.headers["access-control-expose-headers"].lower()
+    assert "content-disposition" in exposed
+
+
 def test_cors_rejects_unknown_origin(client):
     response = client.options(
         LOGIN,

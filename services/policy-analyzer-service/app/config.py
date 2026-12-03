@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     max_concurrent_analyses: int = Field(default=4, ge=1, le=64)
     busy_wait_seconds: float = Field(default=5.0, ge=0)
 
+    # File storage for originals that logged-in users choose to keep. Azure Blob Storage or
+    # Azurite ("UseDevelopmentStorage=true"); empty = switched off (reports still work).
+    azure_storage_connection_string: SecretStr = SecretStr("")
+    blob_container: str = "policy-uploads"
+
     @field_validator("internal_api_key")
     @classmethod
     def _long_enough(cls, value: SecretStr) -> SecretStr:

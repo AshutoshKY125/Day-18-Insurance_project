@@ -25,7 +25,8 @@ TREND_DAYS = 7
 ADMIN_ACTOR = "an administrator"
 
 
-def _find(db: Session, public_id: str) -> Order:
+def find(db: Session, public_id: str) -> Order:
+    """Any order by its public id, or 404."""
     order = db.scalar(select(Order).where(Order.public_id == public_id))
     if order is None:
         raise NotFoundError("Order not found.", code="ORDER_NOT_FOUND")
@@ -127,10 +128,10 @@ def _admin_out(order: Order) -> AdminOrderOut:
 
 
 def get_order(db: Session, public_id: str) -> AdminOrderOut:
-    return _admin_out(_find(db, public_id))
+    return _admin_out(find(db, public_id))
 
 
 def cancel(db: Session, public_id: str, clients: Clients, notify: Notify) -> AdminOrderOut:
     """Same rules as the customer's cancel (free-look refund or pre-payment cancel)."""
-    order = cancel_order(db, _find(db, public_id), clients, notify, by=ADMIN_ACTOR)
+    order = cancel_order(db, find(db, public_id), clients, notify, by=ADMIN_ACTOR)
     return _admin_out(order)

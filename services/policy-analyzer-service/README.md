@@ -13,20 +13,27 @@ It sits behind a `ClauseExtractor` interface so another extractor could replace 
 
 | Method | Path | Auth | Purpose | Success | Errors |
 |--------|------|------|---------|---------|--------|
-| POST | `/analyses` | optional | multipart `file` (PDF ≤ 10 MB) + optional `policy_type` (`auto`/`health`/`motor`) | 200 report (guest) / **201** saved (logged in) | 413 `PAYLOAD_TOO_LARGE`; 422 `NOT_A_PDF`, `PDF_ENCRYPTED`, `PDF_NO_TEXT`, `PDF_UNREADABLE`, `PDF_TOO_MANY_PAGES`, `PDF_TOO_LARGE`, `UNSUPPORTED_DOCUMENT`; 503 `ANALYZER_BUSY` |
+| POST | `/analyses` | optional | multipart `file` (PDF ≤ 10 MB) + optional `policy_type` (`auto`/`health`/`motor`) + optional `keep_original=true` (logged in: also store the PDF) | 200 report (guest) / **201** saved (logged in) | 413 `PAYLOAD_TOO_LARGE`; 422 `NOT_A_PDF`, `PDF_ENCRYPTED`, `PDF_NO_TEXT`, `PDF_UNREADABLE`, `PDF_TOO_MANY_PAGES`, `PDF_TOO_LARGE`, `UNSUPPORTED_DOCUMENT`; 503 `ANALYZER_BUSY` |
 | GET | `/analyses` | required | My saved reports (paginated) | 200 | 401 |
 | GET | `/analyses/{id}` | required (owner) | One saved report | 200 | 404 `ANALYSIS_NOT_FOUND` |
-| DELETE | `/analyses/{id}` | required (owner) | Delete a report | 204 | 404 |
+| GET | `/analyses/{id}/original` | required (owner) | Download the kept PDF | 200 `application/pdf` | 404 `ORIGINAL_NOT_KEPT`; 503 `STORAGE_UNAVAILABLE` |
+| DELETE | `/analyses/{id}` | required (owner) | Delete a report **and its kept PDF** | 204 | 404; 503 `STORAGE_UNAVAILABLE` (report kept, retry) |
 | GET | `/rules` | public | The 28 clauses the analyser looks for | 200 (cacheable) | — |
 
 Report shape: `summary` (headline, counts per severity, top concerns), `findings[]`
 (title, severity, value, explanation, advice, confidence, evidence with page + quote),
 `not_found[]` (key clauses this type of policy should state but we couldn't find),
-`disclaimer`, `ruleset_version`, `processing_ms`.
+`disclaimer`, `ruleset_version`, `processing_ms`, `original_kept`.
 
 ## Safety and privacy
 
-- The uploaded PDF is **never stored**. Saved reports keep findings, short quotes and a SHA-256 fingerprint.
+- The uploaded PDF is stored **only** when a logged-in user ticks *keep a copy* (`keep_original=true`),
+  in blob storage (container `policy-uploads`, file `analyses/<report id>.pdf`), never in the database.
+  Guests' PDFs are never stored. Deleting the report deletes the PDF first (ADR 0019).
+- Storage is optional: `AZURE_STORAGE_CONNECTION_STRING` = `UseDevelopmentStorage=true` (Azurite,
+  default), an Azure storage account's connection string, or empty (off). If storage is off or
+  down, the report is still saved with `original_kept: false`.
+- Otherwise saved reports keep only findings, short quotes and a SHA-256 fingerprint.
 - Magic-byte check (`%PDF-`), 10 MB cap (read limit + 1 bytes), page cap (60), text cap,
   password-protected and scanned (no text) PDFs are rejected with clear messages.
 - At most `MAX_CONCURRENT_ANALYSES` (4) run at once. Extra requests wait up to 5 s, then get 503 + `Retry-After`.

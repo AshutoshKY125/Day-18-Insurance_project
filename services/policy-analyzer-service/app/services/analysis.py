@@ -28,6 +28,7 @@ from app.schemas import (
     SeverityCounts,
     SummaryOut,
 )
+from insurewise_common.blob import BlobStore, BlobStoreError
 from insurewise_common.clock import utcnow
 from insurewise_common.errors import DependencyUnavailableError, NotFoundError
 from insurewise_common.pagination import Page, PageParams
@@ -156,8 +157,34 @@ def analyse(
     )
 
 
+PDF_CONTENT_TYPE = "application/pdf"
+
+
+def _storage_unavailable() -> DependencyUnavailableError:
+    return DependencyUnavailableError(
+        "File storage is unavailable. Please try again shortly.", code="STORAGE_UNAVAILABLE"
+    )
+
+
+def _original_blob_name(public_id: str) -> str:
+    return f"analyses/{public_id}.pdf"
+
+
 # ---------------------------------------------------------------------------- history
-def save(db: Session, user_id: int, report: AnalysisReport, size_bytes: int) -> AnalysisReport:
+def save(
+    db: Session,
+    user_id: int,
+    report: AnalysisReport,
+    size_bytes: int,
+    *,
+    original: bytes | None = None,
+    store: BlobStore | None = None,
+) -> AnalysisReport:
+    """Save the report; with ``original`` (the user opted in) also keep the PDF in storage.
+
+    Keeping the PDF is an extra: if storage is off or down, the report is still saved and
+    comes back with ``original_kept=False`` so the page can say so.
+    """
     counts = report.summary.counts
     row = Analysis(
         user_id=user_id,
@@ -174,7 +201,16 @@ def save(db: Session, user_id: int, report: AnalysisReport, size_bytes: int) -> 
     )
     db.add(row)
     db.flush()  # generates public_id
-    saved = report.model_copy(update={"id": row.public_id, "saved": True})
+    if original is not None and store is not None:
+        name = _original_blob_name(row.public_id)
+        try:
+            store.put(name, original, PDF_CONTENT_TYPE)
+            row.original_blob = name
+        except BlobStoreError:
+            logger.warning("original not kept: storage unavailable", exc_info=True)
+    saved = report.model_copy(
+        update={"id": row.public_id, "saved": True, "original_kept": row.original_blob is not None}
+    )
     row.report = saved.model_dump(mode="json")
     db.commit()
     return saved
@@ -196,6 +232,7 @@ def list_for_user(db: Session, user_id: int, page: PageParams) -> Page[AnalysisL
             high_count=r.high_count,
             medium_count=r.medium_count,
             good_count=r.good_count,
+            original_kept=r.original_blob is not None,
             created_at=r.created_at,
         )
         for r in rows
@@ -215,11 +252,46 @@ def _owned(db: Session, user_id: int, public_id: str) -> Analysis:
 
 
 def get_for_user(db: Session, user_id: int, public_id: str) -> AnalysisReport:
-    return AnalysisReport.model_validate(_owned(db, user_id, public_id).report)
+    row = _owned(db, user_id, public_id)
+    report = AnalysisReport.model_validate(row.report)
+    return report.model_copy(update={"original_kept": row.original_blob is not None})
 
 
-def delete_for_user(db: Session, user_id: int, public_id: str) -> None:
-    db.delete(_owned(db, user_id, public_id))
+def original_for_user(
+    db: Session, user_id: int, public_id: str, store: BlobStore | None
+) -> tuple[str, bytes]:
+    """(file name, PDF bytes) of a kept original."""
+    row = _owned(db, user_id, public_id)
+    if row.original_blob is None:
+        raise NotFoundError("No copy of this PDF was kept.", code="ORIGINAL_NOT_KEPT")
+    if store is None:
+        raise _storage_unavailable()
+    try:
+        data = store.get(row.original_blob)
+    except BlobStoreError as exc:
+        raise _storage_unavailable() from exc
+    if data is None:
+        raise NotFoundError("The kept copy of this PDF is missing.", code="ORIGINAL_NOT_KEPT")
+    return row.file_name, data
+
+
+def delete_for_user(
+    db: Session, user_id: int, public_id: str, store: BlobStore | None = None
+) -> None:
+    """Delete the report AND its kept PDF (right to erasure).
+
+    The file goes first: if storage is down we answer 503 and keep the report, so the user
+    can try again. The other order could leave an orphan PDF nobody can delete.
+    """
+    row = _owned(db, user_id, public_id)
+    if row.original_blob is not None:
+        if store is None:
+            raise _storage_unavailable()
+        try:
+            store.delete(row.original_blob)
+        except BlobStoreError as exc:
+            raise _storage_unavailable() from exc
+    db.delete(row)
     db.commit()
 
 

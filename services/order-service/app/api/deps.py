@@ -1,18 +1,20 @@
 """Reusable dependencies for order-service."""
 
 from collections.abc import Callable
+from functools import lru_cache
 from typing import Annotated
 
-from fastapi import BackgroundTasks, Depends, Header, Request
+from fastapi import BackgroundTasks, Depends, Header, Request, Response
 
 from app.clients.services import Clients
 from app.config import Settings, get_settings
+from insurewise_common.blob import BlobStore, build_blob_store
 from insurewise_common.fastapi_support import (
     admin_user_dependency,
     current_user_dependency,
     internal_key_guard,
 )
-from insurewise_common.headers import IDEMPOTENCY_KEY_HEADER
+from insurewise_common.headers import IDEMPOTENCY_KEY_HEADER, attachment_disposition
 from insurewise_common.notifications import NotificationClient
 
 
@@ -52,6 +54,27 @@ def idempotency_key(
     key: Annotated[str, Header(alias=IDEMPOTENCY_KEY_HEADER, min_length=8, max_length=100)],
 ) -> str:
     return key
+
+
+@lru_cache
+def get_blob_store() -> BlobStore | None:
+    """One storage client per process; None when storage is not configured."""
+    settings = get_settings()
+    return build_blob_store(
+        settings.azure_storage_connection_string.get_secret_value(), settings.blob_container
+    )
+
+
+def pdf_response(file_name: str, data: bytes) -> Response:
+    """A PDF download that browsers save under ``file_name`` and never cache publicly."""
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": attachment_disposition(file_name),
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 require_internal_key = internal_key_guard(_key)

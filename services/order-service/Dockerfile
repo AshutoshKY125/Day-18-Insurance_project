@@ -13,7 +13,7 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY services/order-service/requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt
 COPY libs/insurewise-common /tmp/insurewise-common
-RUN pip install "/tmp/insurewise-common[fastapi,db]"
+RUN pip install "/tmp/insurewise-common[fastapi,db,blob]"
 
 # ---- stage 2: the runtime image (no pip cache, no build leftovers) --------------------
 FROM python:3.14.10-slim-bookworm AS runtime

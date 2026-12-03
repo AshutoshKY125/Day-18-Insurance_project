@@ -8,12 +8,22 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.api.deps import clients, idempotency_key, notify_later, require_user, settings_dep
+from app.api.deps import (
+    clients,
+    get_blob_store,
+    idempotency_key,
+    notify_later,
+    pdf_response,
+    require_user,
+    settings_dep,
+)
 from app.clients.services import Clients
 from app.config import Settings
 from app.database import get_db
 from app.schemas import OrderCreate, OrderListItem, OrderOut
+from app.services import documents
 from app.services import orders as service
+from insurewise_common.blob import BlobStore
 from insurewise_common.errors import BadRequestError
 from insurewise_common.pagination import Page, PageParams
 from insurewise_common.security import CurrentUser
@@ -23,6 +33,7 @@ DbDep = Annotated[Session, Depends(get_db)]
 UserDep = Annotated[CurrentUser, Depends(require_user)]
 ClientsDep = Annotated[Clients, Depends(clients)]
 NotifyDep = Annotated[Callable[..., None], Depends(notify_later)]
+StoreDep = Annotated[BlobStore | None, Depends(get_blob_store)]
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -65,6 +76,20 @@ def list_orders(
 @router.get("/{order_id}", response_model=OrderOut, summary="One order, with its history")
 def get_order(order_id: str, db: DbDep, user: UserDep) -> OrderOut:
     return service.get(db, user.id, order_id)
+
+
+@router.get(
+    "/{order_id}/document",
+    summary="Download the policy certificate (PDF) of an issued policy",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "The policy certificate"},
+        409: {"description": "POLICY_NOT_ISSUED: only active policies have a document"},
+    },
+)
+def policy_document(order_id: str, db: DbDep, user: UserDep, store: StoreDep) -> Response:
+    order = service.owned(db, user.id, order_id)
+    return pdf_response(documents.file_name(order), documents.document_for(order, store))
 
 
 @router.post("/{order_id}/payment", response_model=OrderOut, summary="Start or retry the payment")
