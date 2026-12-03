@@ -9,6 +9,7 @@ import hashlib
 import json
 import logging
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 from sqlalchemy import func, select
@@ -26,6 +27,7 @@ from app.schemas import (
     OrderOut,
     PaymentInfo,
     PolicyInfo,
+    PolicySnapshot,
     PriceLine,
     PriceOut,
     ProductSnapshot,
@@ -395,6 +397,39 @@ def to_out(order: Order) -> OrderOut:
             HistoryItem(status=h.to_status, note=h.note, at=h.created_at) for h in order.history
         ],
         created_at=order.created_at,
+    )
+
+
+_SUM_INSURED_KEYS = ("sum_insured_paise", "idv_paise", "cover_paise")
+
+
+def policy_snapshot(db: Session, public_id: str) -> PolicySnapshot:
+    """Facts another service needs to check a claim (owner, status, cover, amounts)."""
+    order = db.scalar(select(Order).where(Order.public_id == public_id))
+    if order is None:
+        raise NotFoundError("Order not found.", code="ORDER_NOT_FOUND")
+    quote = order.quote_request or {}
+    sum_insured = next((int(quote[k]) for k in _SUM_INSURED_KEYS if quote.get(k)), None)
+    dob = order.proposer.get("date_of_birth")
+    return PolicySnapshot(
+        order_id=order.public_id,
+        user_id=order.user_id,
+        status=order.status,
+        category=order.category,
+        plan_type=order.plan_type,
+        product_slug=order.product_slug,
+        product_name=order.product_name,
+        insurer_name=order.insurer_name,
+        policy_number=order.policy_number,
+        cover_start=order.cover_start,
+        cover_end=order.cover_end,
+        sum_insured_paise=sum_insured,
+        vehicle_registration_number=order.vehicle_registration_number,
+        proposer_name=order.proposer.get("full_name", ""),
+        proposer_date_of_birth=date.fromisoformat(dob) if dob else None,
+        buyer_name=order.buyer_name,
+        buyer_email=order.buyer_email,
+        total_premium_paise=order.total_premium_paise,
     )
 
 

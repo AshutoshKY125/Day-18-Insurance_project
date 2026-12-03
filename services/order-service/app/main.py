@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.api.deps import require_internal_key
-from app.api.v1 import admin, orders
+from app.api.v1 import admin, internal, orders
 from app.clients.services import AuthClient, CatalogueClient, Clients, PaymentClient
 from app.config import get_settings
 from app.database import engine
@@ -80,6 +80,7 @@ def create_app() -> FastAPI:
     api_v1 = APIRouter(prefix="/api/v1", dependencies=[Depends(require_internal_key)])
     api_v1.include_router(admin.router)  # before orders.router: fixed paths first
     api_v1.include_router(orders.router)
+    api_v1.include_router(internal.router)
     app.include_router(api_v1)
     # The webhook is authenticated by its HMAC signature instead of the internal key.
     app.include_router(orders.webhook_router, prefix="/api/v1")

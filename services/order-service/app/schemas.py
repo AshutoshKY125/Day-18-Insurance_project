@@ -141,3 +141,27 @@ class OrderStats(BaseModel):
     refunded_paise: int
     net_revenue_paise: int
     last_7_days: list[DayStat]
+
+
+class PolicySnapshot(BaseModel):
+    """What another service (claims) needs to check a claim against a policy. Internal only."""
+
+    order_id: str
+    user_id: int
+    status: str
+    category: str
+    plan_type: str
+    product_slug: str
+    product_name: str
+    insurer_name: str
+    policy_number: str | None
+    cover_start: date | None
+    cover_end: date | None
+    # Health: sum insured. Motor: IDV (insured declared value). Term: cover amount.
+    sum_insured_paise: int | None
+    vehicle_registration_number: str | None
+    proposer_name: str
+    proposer_date_of_birth: date | None
+    buyer_name: str | None
+    buyer_email: str | None
+    total_premium_paise: int
