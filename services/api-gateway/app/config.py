@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     search_timeout_seconds: float = Field(default=60.0, gt=0)
     # 12 MiB: room for a 10 MB policy PDF plus multipart overhead (Phase 4).
     max_body_bytes: int = Field(default=12 * 1024 * 1024, ge=1024)
+    # Append-only record of every admin request (ADR 0022). Docker mounts a volume here.
+    admin_audit_path: Path = SERVICE_DIR / "audit" / "admin-access.jsonl"
 
     @field_validator("jwt_secret", "internal_api_key")
     @classmethod

@@ -13,6 +13,9 @@ os.environ["ORDER_SERVICE_URL"] = "http://orders.test"
 os.environ["PAYMENT_SERVICE_URL"] = "http://payments.test"
 os.environ["NOTIFICATION_SERVICE_URL"] = "http://notifications.test"
 os.environ["LOG_LEVEL"] = "WARNING"
+os.environ["ADMIN_AUDIT_PATH"] = str(
+    __import__("pathlib").Path(__import__("tempfile").gettempdir()) / "insurewise-test-admin.jsonl"
+)
 
 from datetime import UTC, datetime, timedelta
 

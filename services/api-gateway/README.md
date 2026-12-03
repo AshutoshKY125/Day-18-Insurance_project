@@ -21,6 +21,13 @@ Every response gets CORS headers (for allowed origins only), security headers
 (`nosniff`, `DENY` framing, a strict CSP) and `Cache-Control: no-store` unless the
 upstream chose otherwise.
 
+## Admin access log (guardrail, ADR 0022)
+
+Every request on an admin route is appended to `audit/admin-access.jsonl` (`ADMIN_AUDIT_PATH`;
+a Docker volume in compose): time, admin id, method, path, query, status, the `X-Access-Reason`
+header (cleaned) and request id. Admins read it at `GET /api/v1/admin/access-log?limit=100`
+(newest first; reading it is logged too).
+
 ## Route table
 
 | Prefix | Service | Auth | Rate bucket |

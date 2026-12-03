@@ -16,6 +16,8 @@ RUN pip install "/tmp/insurewise-common[fastapi]"
 FROM python:3.14.10-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/opt/venv/bin:$PATH"
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin insurewise
+# The only writable folder: the admin access log (a named volume keeps it across restarts).
+RUN mkdir -p /srv/insurewise/audit && chown insurewise /srv/insurewise/audit
 COPY --from=build /opt/venv /opt/venv
 COPY --chmod=0755 docker/python-entrypoint.sh /usr/local/bin/entrypoint
 WORKDIR /srv/insurewise/services/api-gateway

@@ -16,9 +16,10 @@ from typing import Any
 
 import httpx
 import redis.asyncio as aioredis
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.audit import ACCESS_REASON_HEADER, AdminAccessLog
 from app.auth import authenticate, missing_token_error
 from app.config import Settings, get_settings
 from app.proxy import forward, read_body_limited
@@ -105,6 +106,7 @@ def create_app(settings: Settings | None = None, *, redis_client: Any | None = N
     )
     app.state.settings = settings
     app.state.limiters = build_limiters(settings, redis_client)
+    app.state.admin_log = AdminAccessLog(settings.admin_audit_path)
 
     install_common(app)
     app.add_middleware(SecurityHeadersMiddleware)
@@ -115,13 +117,46 @@ def create_app(settings: Settings | None = None, *, redis_client: Any | None = N
         allow_origins=settings.cors_origins,
         allow_credentials=False,  # we use Authorization headers, not cookies
         allow_methods=[*PROXY_METHODS, "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Request-ID",
+            "Idempotency-Key",
+            ACCESS_REASON_HEADER,  # why an admin opens personal data (audit log)
+        ],
         # Content-Disposition: lets the browser read the file name of PDF downloads.
         expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
         max_age=600,  # browsers may cache the preflight answer for 10 minutes
     )
 
     app.include_router(build_health_router(settings.service_name))
+
+    def require_admin(request: Request) -> Any:
+        identity = authenticate(request.headers.get("authorization"), settings)
+        if identity is None:
+            raise missing_token_error()
+        if identity.role != "admin":
+            raise ForbiddenError("Administrators only.", code="ADMIN_ONLY")
+        return identity
+
+    def audit(request: Request, identity: Any, status: int) -> None:
+        app.state.admin_log.record(
+            admin_id=identity.user_id,
+            method=request.method,
+            path=request.url.path,
+            query=request.url.query,
+            status=status,
+            reason=request.headers.get(ACCESS_REASON_HEADER),
+            request_id=request.state.request_id,
+        )
+
+    @app.get("/api/v1/admin/access-log", tags=["admin"], summary="Admin access log (newest first)")
+    async def access_log(
+        request: Request, limit: int = Query(default=100, ge=1, le=500)
+    ) -> dict[str, Any]:
+        identity = require_admin(request)
+        audit(request, identity, 200)  # reading the log is itself an admin access
+        return {"items": app.state.admin_log.tail(limit)}
 
     @app.api_route("/api/{path:path}", methods=PROXY_METHODS, include_in_schema=False)
     async def proxy(request: Request) -> Response:
@@ -141,14 +176,22 @@ def create_app(settings: Settings | None = None, *, redis_client: Any | None = N
                 raise ForbiddenError("Administrators only.", code="ADMIN_ONLY")
 
         body = await read_body_limited(request, settings.max_body_bytes)
-        return await forward(
-            client=app.state.upstreams[rule.upstream],
-            upstream_name=rule.upstream,
-            request=request,
-            body=body,
-            identity=identity,
-            request_id=request.state.request_id,
-        )
+        try:
+            response = await forward(
+                client=app.state.upstreams[rule.upstream],
+                upstream_name=rule.upstream,
+                request=request,
+                body=body,
+                identity=identity,
+                request_id=request.state.request_id,
+            )
+        except Exception as exc:
+            if rule.auth is AuthMode.ADMIN and identity is not None:
+                audit(request, identity, getattr(exc, "status_code", 500))
+            raise
+        if rule.auth is AuthMode.ADMIN and identity is not None:
+            audit(request, identity, response.status_code)  # every admin request, any outcome
+        return response
 
     return app
 

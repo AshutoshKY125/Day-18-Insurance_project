@@ -19,6 +19,7 @@ from insurewise_common.clock import today_ist
 from insurewise_common.errors import NotFoundError
 from insurewise_common.money import format_inr
 from insurewise_common.pagination import Page, PageParams
+from insurewise_common.privacy import mask_email
 
 IST = ZoneInfo("Asia/Kolkata")
 TREND_DAYS = 7
@@ -107,7 +108,7 @@ def list_orders(
             created_at=o.created_at,
             user_id=o.user_id,
             buyer_name=o.buyer_name,
-            buyer_email=o.buyer_email,
+            buyer_email=mask_email(o.buyer_email),
             insurer_name=o.insurer_name,
             category=o.category,
             total_premium_paise=o.total_premium_paise,
@@ -123,7 +124,7 @@ def _admin_out(order: Order) -> AdminOrderOut:
         **to_out(order).model_dump(),
         user_id=order.user_id,
         buyer_name=order.buyer_name,
-        buyer_email=order.buyer_email,
+        buyer_email=mask_email(order.buyer_email),
     )
 
 

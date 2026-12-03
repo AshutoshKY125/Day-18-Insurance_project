@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.models import User, UserRole
 from app.schemas import RecentUser, UserStats
 from insurewise_common.clock import utcnow
+from insurewise_common.privacy import mask_email
 
 RECENT_USERS = 5
 NEW_USER_DAYS = 7
@@ -29,7 +30,11 @@ def stats(db: Session) -> UserStats:
         new_last_7_days=new,
         recent=[
             RecentUser(
-                id=u.id, full_name=u.full_name, email=u.email, role=u.role, created_at=u.created_at
+                id=u.id,
+                full_name=u.full_name,
+                email=mask_email(u.email),  # admin views show masked e-mails
+                role=u.role,
+                created_at=u.created_at,
             )
             for u in recent
         ],
