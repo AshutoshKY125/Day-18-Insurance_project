@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   cancelOrder,
   confirmPayment,
+  downloadPolicyDocument,
   getOrder,
   listPaymentMethods,
   retryPayment,
@@ -18,6 +19,7 @@ vi.mock('../api/orders.js', () => ({
   listPaymentMethods: vi.fn(),
   retryPayment: vi.fn(),
   cancelOrder: vi.fn(),
+  downloadPolicyDocument: vi.fn(),
 }));
 
 const METHODS = [
@@ -96,5 +98,31 @@ describe('OrderPage', () => {
 
     expect(cancelOrder).toHaveBeenCalledWith(issued.id);
     expect(await screen.findByText(/₹19,450.00 has been refunded/)).toBeInTheDocument();
+  });
+
+  it('downloads the policy document of an issued policy', async () => {
+    const { user } = setup(issued);
+    downloadPolicyDocument.mockResolvedValue({
+      blob: new Blob(['%PDF']),
+      fileName: 'IW-HLT-2026-000042.pdf',
+    });
+    URL.createObjectURL = vi.fn(() => 'blob:policy');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    await user.click(await screen.findByRole('button', { name: /download policy document/i }));
+    expect(downloadPolicyDocument).toHaveBeenCalledWith(issued.id);
+    expect(URL.createObjectURL).toHaveBeenCalled();
+    expect(click).toHaveBeenCalledOnce();
+    click.mockRestore();
+  });
+
+  it('shows why a download failed', async () => {
+    const { user } = setup(issued);
+    downloadPolicyDocument.mockRejectedValue(
+      Object.assign(new Error('Storage is down.'), { status: 503 }),
+    );
+    await user.click(await screen.findByRole('button', { name: /download policy document/i }));
+    expect(await screen.findByText(/could not download the policy document/i)).toBeInTheDocument();
   });
 });

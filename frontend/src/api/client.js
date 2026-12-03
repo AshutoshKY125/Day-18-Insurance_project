@@ -119,6 +119,7 @@ async function doRefresh() {
  * @param {string} [options.idempotencyKey] sent as the Idempotency-Key header
  * @param {number} [options.timeoutMs]
  * @param {AbortSignal} [options.signal] lets a component cancel when it unmounts
+ * @param {'json'|'file'} [options.responseType] 'file' resolves to { blob, fileName }
  * @throws {ApiError}
  */
 export async function request(path, options = {}) {
@@ -148,9 +149,12 @@ async function send(path, options) {
     idempotencyKey,
     timeoutMs = DEFAULT_TIMEOUT_MS,
     signal,
+    responseType = 'json',
   } = options;
 
-  const finalHeaders = { Accept: 'application/json', ...headers };
+  // A file download still gets JSON when it fails (the error envelope), so accept both.
+  const accept = responseType === 'file' ? 'application/pdf, application/json' : 'application/json';
+  const finalHeaders = { Accept: accept, ...headers };
   let payload;
   if (body instanceof FormData) {
     payload = body; // the browser sets multipart Content-Type with its boundary itself
@@ -194,7 +198,31 @@ async function send(path, options) {
     clearTimeout(timer);
     signal?.removeEventListener('abort', forwardAbort);
   }
-  return parse(response);
+  return responseType === 'file' && response.ok ? readFile(response) : parse(response);
+}
+
+/** A successful file download: the bytes plus the name the server suggested. */
+async function readFile(response) {
+  const blob = await response.blob();
+  return { blob, fileName: fileNameFrom(response.headers.get('Content-Disposition')) };
+}
+
+/**
+ * The file name from a Content-Disposition header. Prefers the RFC 5987 form
+ * (filename*=UTF-8''...) because it keeps non-English names exactly.
+ */
+export function fileNameFrom(header) {
+  if (!header) return 'download';
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1]);
+    } catch {
+      // malformed: fall back to the plain form below
+    }
+  }
+  const plain = /filename="([^"]+)"/i.exec(header);
+  return plain ? plain[1] : 'download';
 }
 
 function buildUrl(path, query) {

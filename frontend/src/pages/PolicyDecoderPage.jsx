@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { analysePolicy } from '../api/analyzer.js';
+import { analysePolicy, downloadOriginal } from '../api/analyzer.js';
 import { Alert } from '../components/Alert.jsx';
 import { AnalysisReport } from '../components/AnalysisReport.jsx';
 import { Button } from '../components/Button.jsx';
 import { Card } from '../components/Card.jsx';
+import { DownloadButton } from '../components/DownloadButton.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { Field } from '../components/Field.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -17,6 +18,7 @@ export function PolicyDecoderPage() {
   const { status } = useAuth();
   const [file, setFile] = useState(null);
   const [policyType, setPolicyType] = useState('auto');
+  const [keepOriginal, setKeepOriginal] = useState(false);
   const [fileError, setFileError] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [report, setReport] = useState(null);
@@ -40,7 +42,8 @@ export function PolicyDecoderPage() {
     setBusy(true);
     setError(null);
     try {
-      setReport(await analysePolicy(file, policyType));
+      const loggedIn = status === 'authenticated';
+      setReport(await analysePolicy(file, policyType, { keepOriginal: loggedIn && keepOriginal }));
     } catch (err) {
       setError(err);
     } finally {
@@ -121,6 +124,17 @@ export function PolicyDecoderPage() {
             ))}
           </fieldset>
 
+          {status === 'authenticated' && (
+            <label className={styles.radio}>
+              <input
+                type="checkbox"
+                checked={keepOriginal}
+                onChange={(e) => setKeepOriginal(e.target.checked)}
+              />
+              Also keep a copy of the PDF, so I can download it again (deleted with the report)
+            </label>
+          )}
+
           <Button type="submit" busy={busy}>
             {busy ? 'Reading your policy…' : 'Decode policy'}
           </Button>
@@ -144,8 +158,21 @@ export function PolicyDecoderPage() {
           <>
             {report.saved && (
               <Alert tone="success">
-                Saved to <Link to="/policy-decoder/history">your reports</Link>.
+                Saved to <Link to="/policy-decoder/history">your reports</Link>
+                {report.original_kept && ', with a copy of the PDF'}.
               </Alert>
+            )}
+            {report.saved && keepOriginal && !report.original_kept && (
+              <Alert tone="warning">
+                The report is saved, but a copy of the PDF could not be kept right now.
+              </Alert>
+            )}
+            {report.original_kept && (
+              <p>
+                <DownloadButton download={() => downloadOriginal(report.id)} size="sm">
+                  Download the PDF
+                </DownloadButton>
+              </p>
             )}
             <AnalysisReport report={report} />
           </>

@@ -14,6 +14,10 @@ export const listOrders = (page = 1, options) =>
 
 export const getOrder = (id, options) => request(`/orders/${encodeURIComponent(id)}`, options);
 
+/** The policy certificate PDF of an issued policy: resolves to { blob, fileName }. */
+export const downloadPolicyDocument = (id) =>
+  request(`/orders/${encodeURIComponent(id)}/document`, { responseType: 'file' });
+
 export const retryPayment = (id) =>
   request(`/orders/${encodeURIComponent(id)}/payment`, { method: 'POST' });
 

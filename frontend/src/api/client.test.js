@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, request, setAuthFailureListener } from './client.js';
+import { ApiError, request, setAuthFailureListener, fileNameFrom } from './client.js';
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from './tokens.js';
 
 function json(status, body, headers = {}) {
@@ -176,3 +176,42 @@ describe('token refresh', () => {
 function refreshCallCount() {
   return fetchMock.mock.calls.filter(([url]) => url.endsWith('/auth/refresh')).length;
 }
+
+describe('file downloads', () => {
+  it('returns the blob and the suggested file name', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('%PDF-1.7', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': 'attachment; filename="a.pdf"; filename*=UTF-8\'\'IW%2FHLT.pdf',
+        },
+      }),
+    );
+    const file = await request('/orders/o1/document', { responseType: 'file' });
+    expect(file.blob.size).toBe('%PDF-1.7'.length);
+    expect(file.fileName).toBe('IW/HLT.pdf');
+    expect(fetchMock.mock.calls[0][1].headers.Accept).toContain('application/pdf');
+  });
+
+  it('still turns a JSON error into an ApiError', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: 'POLICY_NOT_ISSUED', message: 'No.' } }), {
+        status: 409,
+      }),
+    );
+    await expect(request('/orders/o1/document', { responseType: 'file' })).rejects.toMatchObject({
+      status: 409,
+      code: 'POLICY_NOT_ISSUED',
+    });
+  });
+
+  it.each([
+    [null, 'download'],
+    ['attachment; filename="policy.pdf"', 'policy.pdf'],
+    ['attachment; filename="_.pdf"; filename*=UTF-8\'\'%E0%A4%AA.pdf', '\u092a.pdf'],
+    ['attachment; filename="x.pdf"; filename*=UTF-8\'\'%E0%A4', 'x.pdf'],
+  ])('reads the file name from %s', (header, expected) => {
+    expect(fileNameFrom(header)).toBe(expected);
+  });
+});

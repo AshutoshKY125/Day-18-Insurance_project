@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { cancelAdminOrder, getAdminOrder } from '../api/admin.js';
+import { cancelAdminOrder, downloadAdminPolicyDocument, getAdminOrder } from '../api/admin.js';
 import { AdminNav } from '../components/AdminNav.jsx';
 import { Alert } from '../components/Alert.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { Card } from '../components/Card.jsx';
 import { ConfirmButton } from '../components/ConfirmButton.jsx';
+import { DownloadButton } from '../components/DownloadButton.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { Loading } from '../components/Loading.jsx';
 import { OrderTimeline } from '../components/OrderTimeline.jsx';
@@ -95,6 +96,15 @@ export function AdminOrderPage() {
                   </>
                 )}
               </dl>
+              {o.status === 'issued' && (
+                <DownloadButton
+                  download={() => downloadAdminPolicyDocument(o.id)}
+                  errorTitle="Could not download the policy document"
+                  size="sm"
+                >
+                  Policy document (PDF)
+                </DownloadButton>
+              )}
             </Card>
 
             <div aria-live="polite">

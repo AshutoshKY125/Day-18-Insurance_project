@@ -94,6 +94,7 @@ export const analysisReport = {
   disclaimer: 'Automated reading; check the policy wording.',
   analysed_at: '2026-12-01T06:00:00Z',
   processing_ms: 120,
+  original_kept: false,
 };
 
 export const coveragePlan = {

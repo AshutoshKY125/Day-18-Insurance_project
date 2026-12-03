@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { cancelOrder, getOrder, retryPayment } from '../api/orders.js';
+import { cancelOrder, downloadPolicyDocument, getOrder, retryPayment } from '../api/orders.js';
 import { Alert } from '../components/Alert.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { Button } from '../components/Button.jsx';
 import { Card } from '../components/Card.jsx';
 import { ConfirmButton } from '../components/ConfirmButton.jsx';
+import { DownloadButton } from '../components/DownloadButton.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { Loading } from '../components/Loading.jsx';
 import { OrderTimeline } from '../components/OrderTimeline.jsx';
@@ -162,7 +163,16 @@ export function OrderPage() {
               )}
               {o.status === 'issued' && !waiting && (
                 <Alert tone="success" title="You're covered">
-                  Your policy document and receipt are in your <Link to="/inbox">inbox</Link>.
+                  <p>
+                    Your confirmation and receipt are in your <Link to="/inbox">inbox</Link>.
+                  </p>
+                  <DownloadButton
+                    download={() => downloadPolicyDocument(o.id)}
+                    errorTitle="Could not download the policy document"
+                    size="sm"
+                  >
+                    Download policy document (PDF)
+                  </DownloadButton>
                 </Alert>
               )}
             </div>

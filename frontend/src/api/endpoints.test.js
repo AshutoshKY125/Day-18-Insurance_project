@@ -78,6 +78,12 @@ describe.each([
     '/analyzer/analyses?page=3&page_size=10',
   ],
   ['analyzer.get', () => analyzer.getAnalysis('id1'), 'GET', '/analyzer/analyses/id1'],
+  [
+    'analyzer.original',
+    () => analyzer.downloadOriginal('id1'),
+    'GET',
+    '/analyzer/analyses/id1/original',
+  ],
   ['analyzer.delete', () => analyzer.deleteAnalysis('id1'), 'DELETE', '/analyzer/analyses/id1'],
   ['advisor.create', () => advisor.createPlan({}), 'POST', '/advisor/plans'],
   ['advisor.list', () => advisor.listPlans(), 'GET', '/advisor/plans?page=1&page_size=10'],
@@ -86,6 +92,7 @@ describe.each([
   ['orders.create', () => orders.createOrder({}, 'k'), 'POST', '/orders'],
   ['orders.list', () => orders.listOrders(), 'GET', '/orders?page=1&page_size=10'],
   ['orders.get', () => orders.getOrder('o1'), 'GET', '/orders/o1'],
+  ['orders.document', () => orders.downloadPolicyDocument('o1'), 'GET', '/orders/o1/document'],
   ['orders.retry', () => orders.retryPayment('o1'), 'POST', '/orders/o1/payment'],
   ['orders.cancel', () => orders.cancelOrder('o1'), 'POST', '/orders/o1/cancel'],
   ['payments.methods', () => orders.listPaymentMethods(), 'GET', '/payments/methods'],
@@ -107,6 +114,12 @@ describe.each([
     '/orders/admin/orders?status=issued&page=2',
   ],
   ['admin.order', () => admin.getAdminOrder('o1'), 'GET', '/orders/admin/orders/o1'],
+  [
+    'admin.document',
+    () => admin.downloadAdminPolicyDocument('o1'),
+    'GET',
+    '/orders/admin/orders/o1/document',
+  ],
   ['admin.cancel', () => admin.cancelAdminOrder('o1'), 'POST', '/orders/admin/orders/o1/cancel'],
   [
     'admin.payments',
@@ -137,6 +150,9 @@ describe('special cases', () => {
     expect(body).toBeInstanceOf(FormData);
     expect(body.get('file')).toBeInstanceOf(File);
     expect(body.get('policy_type')).toBe('motor');
+    expect(body.get('keep_original')).toBeNull(); // only sent when the user opts in
+    await analyzer.analysePolicy(file, 'auto', { keepOriginal: true });
+    expect(fetchMock.mock.calls[1][1].body.get('keep_original')).toBe('true');
   });
 
   it('sends the payment method as JSON and the Idempotency-Key for orders', async () => {

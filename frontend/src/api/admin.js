@@ -22,3 +22,7 @@ export const cancelAdminOrder = (id) =>
 /** @param {object} filters { status, q, page, page_size } */
 export const listAdminPayments = (filters, options) =>
   request('/payments/admin/payments', { ...options, query: filters });
+
+/** Any issued policy's certificate PDF: resolves to { blob, fileName }. */
+export const downloadAdminPolicyDocument = (id) =>
+  request(`/orders/admin/orders/${encodeURIComponent(id)}/document`, { responseType: 'file' });

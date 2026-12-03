@@ -68,6 +68,7 @@ export function AnalysisHistoryPage() {
                     <Badge tone="danger">{item.high_count} high risk</Badge>
                     <Badge tone="warning">{item.medium_count} watch out</Badge>
                     <Badge tone="success">{item.good_count} in your favour</Badge>
+                    {item.original_kept && <Badge tone="info">PDF kept</Badge>}
                   </p>
                 </div>
                 <Button

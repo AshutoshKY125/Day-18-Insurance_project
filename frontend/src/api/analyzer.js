@@ -8,11 +8,17 @@ const ANALYSIS_TIMEOUT_MS = 60_000; // the gateway allows the analyzer 30 s; lea
  * Upload a PDF. Guests get the report only; with a login the report is also saved.
  * @param {File} file
  * @param {'auto'|'health'|'motor'} policyType
+ * @param {{ keepOriginal?: boolean }} [options] keepOriginal: store the PDF too (logged in)
  */
-export function analysePolicy(file, policyType = 'auto', options = {}) {
+export function analysePolicy(
+  file,
+  policyType = 'auto',
+  { keepOriginal = false, ...options } = {},
+) {
   const form = new FormData();
   form.append('file', file);
   form.append('policy_type', policyType);
+  if (keepOriginal) form.append('keep_original', 'true');
   return request('/analyzer/analyses', {
     ...options,
     method: 'POST',
@@ -29,3 +35,7 @@ export const getAnalysis = (id, options) =>
 
 export const deleteAnalysis = (id) =>
   request(`/analyzer/analyses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** The PDF a user chose to keep: resolves to { blob, fileName }. */
+export const downloadOriginal = (id) =>
+  request(`/analyzer/analyses/${encodeURIComponent(id)}/original`, { responseType: 'file' });
