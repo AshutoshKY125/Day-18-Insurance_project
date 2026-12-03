@@ -117,3 +117,18 @@ def test_attachment_disposition_is_latin1_safe() -> None:
     assert attachment_disposition("policy.pdf") == (
         "attachment; filename=\"policy.pdf\"; filename*=UTF-8''policy.pdf"
     )
+
+
+def test_temporary_url_only_for_real_azure() -> None:
+    assert InMemoryBlobStore().temporary_url("a.pdf") is None
+    azurite = build_blob_store("UseDevelopmentStorage=true", "c")
+    assert azurite is not None and azurite.temporary_url("a.pdf") is None
+    fake_key = "a2V5" * 22  # base64-looking dummy key; nothing is called
+    azure = build_blob_store(
+        f"DefaultEndpointsProtocol=https;AccountName=demo;AccountKey={fake_key};"
+        "EndpointSuffix=core.windows.net",
+        "kyc",
+    )
+    url = azure.temporary_url("x/selfie.jpg", minutes=5)
+    assert url.startswith("https://demo.blob.core.windows.net/kyc/x/selfie.jpg?")
+    assert "sp=r" in url and "se=" in url and "sig=" in url

@@ -32,6 +32,8 @@ DEFAULT_CONNECT_TIMEOUT = 5
 DEFAULT_READ_TIMEOUT = 20
 #: The SDK retries transient failures itself; keep it short so a request never hangs long.
 DEFAULT_RETRIES = 2
+#: Hosts of local emulators: links to them are useless to services outside this computer.
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "azurite:")
 
 # Blob names are built by our code, never from user input, but check anyway: letters,
 # digits, "-", "_", "." and "/" separators, no "..", no leading slash.
@@ -55,6 +57,10 @@ class BlobStore(Protocol):
 
     def delete(self, name: str) -> None:
         """Delete a file. Deleting a missing file is not an error."""
+        ...
+
+    def temporary_url(self, name: str, minutes: int = 10) -> str | None:
+        """A short-lived read-only link for outside services, or None if unavailable."""
         ...
 
 
@@ -89,6 +95,9 @@ class InMemoryBlobStore:
         self._check()
         self.files.pop(check_name(name), None)
 
+    def temporary_url(self, name: str, minutes: int = 10) -> str | None:
+        return None  # nothing outside this process could open it
+
 
 class AzureBlobStore:
     """Azure Blob Storage (or Azurite) through the official ``azure-storage-blob`` SDK.
@@ -122,6 +131,33 @@ class AzureBlobStore:
             retry_total=retries,
         )
         return cls(service.get_container_client(container_name))
+
+    def temporary_url(self, name: str, minutes: int = 10) -> str | None:
+        """A read-only link to one blob that expires after ``minutes`` (a SAS URL).
+
+        For handing a file to an outside service (e.g. an AI model) without making the
+        container public. Returns ``None`` when no such link can work: no account key in the
+        credentials, or a local emulator (Azurite) that the outside service cannot reach.
+        """
+        from datetime import UTC, datetime, timedelta
+
+        from azure.storage.blob import BlobSasPermissions, generate_blob_sas
+
+        check_name(name)
+        credential = getattr(self._container, "credential", None)
+        account_key = getattr(credential, "account_key", None)
+        url = self._container.url
+        if not account_key or any(h in url for h in LOCAL_HOSTS):
+            return None
+        sas = generate_blob_sas(
+            account_name=self._container.account_name,
+            container_name=self._container.container_name,
+            blob_name=name,
+            account_key=account_key,
+            permission=BlobSasPermissions(read=True),
+            expiry=datetime.now(UTC) + timedelta(minutes=minutes),
+        )
+        return f"{url}/{name}?{sas}"
 
     def _ensure_container(self) -> None:
         from azure.core.exceptions import ResourceExistsError
