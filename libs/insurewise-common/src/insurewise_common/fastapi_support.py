@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from fastapi import APIRouter, Depends, FastAPI, Request, Security
+from fastapi import APIRouter, Depends, FastAPI, Header, Request, Security
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -33,6 +33,7 @@ from insurewise_common.context import (
 from insurewise_common.errors import (
     STATUS_TO_CODE,
     AppError,
+    BadRequestError,
     ForbiddenError,
     UnauthorizedError,
     error_body,
@@ -250,6 +251,33 @@ def admin_user_dependency(get_expected_key: KeyProvider) -> Callable[..., Curren
         return user
 
     return dependency
+
+
+#: An admin must say why they open personal data; the gateway writes it to the access log.
+ACCESS_REASON_HEADER = "X-Access-Reason"
+MIN_ACCESS_REASON = 10
+
+
+def access_reason(
+    reason: str | None = Header(default=None, alias=ACCESS_REASON_HEADER),
+) -> str:
+    """Dependency for "reveal personal data" routes: a written reason is required (400)."""
+    text = (reason or "").strip()
+    if len(text) < MIN_ACCESS_REASON:
+        raise BadRequestError(
+            f"Give a reason of at least {MIN_ACCESS_REASON} characters to view personal data.",
+            code="ACCESS_REASON_REQUIRED",
+        )
+    return text[:200]
+
+
+def forbid_self_decision(subject_user_id: int, officer: CurrentUser) -> None:
+    """Guardrail: nobody decides their own claim or KYC (conflict of interest)."""
+    if subject_user_id == officer.id:
+        raise ForbiddenError(
+            "You cannot decide on your own case. Ask another administrator.",
+            code="SELF_DECISION_FORBIDDEN",
+        )
 
 
 # -------------------------------------------------------------------------------- health

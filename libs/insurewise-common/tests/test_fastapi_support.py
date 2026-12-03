@@ -184,3 +184,21 @@ def test_admin_dependency_checks_the_role(client):
     assert forbidden.status_code == 403
     assert forbidden.json()["error"]["code"] == "ADMIN_ONLY"
     assert client.get("/admin-only").status_code == 401
+
+
+def test_access_reason_and_self_decision_guardrails():
+    import pytest
+
+    from insurewise_common.errors import BadRequestError, ForbiddenError
+    from insurewise_common.fastapi_support import access_reason, forbid_self_decision
+    from insurewise_common.security import CurrentUser
+
+    with pytest.raises(BadRequestError) as info:
+        access_reason("why")
+    assert info.value.code == "ACCESS_REASON_REQUIRED"
+    assert access_reason("  Customer called about refund  ") == "Customer called about refund"
+    officer = CurrentUser(id=5, role="admin")
+    forbid_self_decision(6, officer)  # someone else's case: fine
+    with pytest.raises(ForbiddenError) as info:
+        forbid_self_decision(5, officer)
+    assert info.value.code == "SELF_DECISION_FORBIDDEN"

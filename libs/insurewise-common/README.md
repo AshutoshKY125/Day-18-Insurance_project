@@ -21,6 +21,7 @@ cross-cutting technical code**. Business rules stay in the service that owns the
 | `webhooks` | `sign()` / `verify()`: HMAC-SHA256 webhook signatures with replay protection |
 | `notifications` | `NotificationClient.send()`: fire-and-forget emails via notification-service (never raises) |
 | `blob` | `BlobStore` interface: Azure Blob Storage / Azurite adapter, in-memory store for tests (needs `[blob]` extra) |
+| `ai_guardrails` | `scan_injection`, `redact_pii`, `fence` + `UNTRUSTED_RULE`: simple guardrails for LLM input and output |
 | `fastapi_support` | Middleware, exception handlers, auth dependencies, health router |
 | `flask_support` | The same features for Flask |
 
