@@ -19,6 +19,7 @@ Feature overview with diagrams and screenshots: `docs/claims/README.md`. Decisio
 | GET | `/claims/admin/claims` | admin | Submitted claims (`?status=&recommendation=&q=&page=`) | 403 |
 | GET | `/claims/admin/claims/{id}` | admin | Dashboard: assessment, rule checks, policy, documents | 404 |
 | GET | `/claims/admin/claims/{id}/documents/{doc}` | admin | Open a proof | 404; 503 |
+| GET | `/claims/admin/claims/{id}/contact` | admin | Reveal claimant contact (`X-Access-Reason` ≥ 10 chars; 400 `ACCESS_REASON_REQUIRED`) | 400, 404 |
 | POST | `/claims/admin/claims/{id}/decision` | admin | `{decision: approve|reject, note (≥10), approved_amount_paise?}` | 409 `INVALID_CLAIM_STATE`, `CONCURRENT_UPDATE`; 422 `AMOUNT_TOO_HIGH` |
 | POST | `/claims/admin/claims/{id}/reassess` | admin | Run the AI again → 202 | 409 |
 
@@ -59,3 +60,5 @@ Files: blob storage container `claim-documents`, names `claims/<claim id>/<docum
 
 Tests use an in-memory database, an in-memory blob store, fake order/catalogue clients and a
 fake model, so nothing external is called.
+
+Guardrails (ADR 0022): contact data masked in admin views; officers cannot decide their own case (403 `SELF_DECISION_FORBIDDEN`); text sent to the model is screened, redacted and fenced (`insurewise_common.ai_guardrails`).

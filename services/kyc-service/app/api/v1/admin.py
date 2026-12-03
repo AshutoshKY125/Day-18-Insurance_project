@@ -9,12 +9,13 @@ from app.api.deps import get_blob_store, image_response, require_admin, runner, 
 from app.config import Settings
 from app.database import get_db
 from app.domain.catalog import FILE_KINDS, KycStatus
-from app.schemas import AdminApplicationOut, AdminItem, KycStats, ReviewIn
+from app.schemas import AdminApplicationOut, AdminItem, ContactOut, KycStats, ReviewIn
 from app.services import admin as service
 from app.services.applications import storage_unavailable
 from app.services.runner import VerificationRunner
 from insurewise_common.blob import BlobStore, BlobStoreError
 from insurewise_common.errors import NotFoundError
+from insurewise_common.fastapi_support import access_reason, forbid_self_decision
 from insurewise_common.pagination import Page, PageParams
 from insurewise_common.security import CurrentUser
 
@@ -75,16 +76,36 @@ def image(
     return image_response(data)
 
 
+@router.get(
+    "/applications/{app_id}/contact",
+    response_model=ContactOut,
+    summary="Reveal mobile and address (X-Access-Reason header required; audited)",
+    responses={400: {"description": "ACCESS_REASON_REQUIRED"}},
+)
+def contact(
+    app_id: str,
+    db: DbDep,
+    officer: AdminDep,
+    reason: Annotated[str, Depends(access_reason)],
+) -> ContactOut:
+    return service.reveal_contact(db, service.find(db, app_id), officer.id, reason)
+
+
 @router.post(
     "/applications/{app_id}/review",
     response_model=AdminApplicationOut,
     summary="Verify or reject an application in manual review (final)",
-    responses={409: {"description": "INVALID_KYC_STATE, CONCURRENT_UPDATE"}},
+    responses={
+        403: {"description": "SELF_DECISION_FORBIDDEN"},
+        409: {"description": "INVALID_KYC_STATE, CONCURRENT_UPDATE"},
+    },
 )
 def review(
     app_id: str, body: ReviewIn, db: DbDep, officer: AdminDep, settings: SettingsDep
 ) -> AdminApplicationOut:
-    app = service.review(db, service.find(db, app_id), body, officer.id)
+    found = service.find(db, app_id)
+    forbid_self_decision(found.user_id, officer)  # guardrail: no decisions on your own KYC
+    app = service.review(db, found, body, officer.id)
     return service.to_admin(app, settings)
 
 

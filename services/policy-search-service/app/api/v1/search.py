@@ -13,7 +13,12 @@ from app.schemas import (
     SearchRequest,
     SearchResponse,
 )
-from insurewise_common.errors import DependencyUnavailableError, NotFoundError
+from insurewise_common.ai_guardrails import redact_pii, scan_injection
+from insurewise_common.errors import (
+    DependencyUnavailableError,
+    NotFoundError,
+    ValidationFailedError,
+)
 
 router = APIRouter(prefix="/search", tags=["search"])
 internal_router = APIRouter(prefix="/internal/search", tags=["internal"])
@@ -29,6 +34,23 @@ EXAMPLES = [
 ]
 
 
+def guarded(text: str) -> str:
+    """Guardrail for free text that may reach the model.
+
+    Refuses prompt-injection attempts (422 UNSAFE_INPUT) and hides personal data, which a
+    policy search never needs, before the text is used or logged.
+    """
+    hits = scan_injection(text)
+    if hits:
+        raise ValidationFailedError(
+            "This looks like an instruction to the assistant, not a question about policies. "
+            "Please describe the cover you need.",
+            code="UNSAFE_INPUT",
+            details={"rules": sorted({h.rule for h in hits})},
+        )
+    return redact_pii(text).text.strip()
+
+
 def _require_index(container: Container) -> None:
     if not container.store.ready:
         raise DependencyUnavailableError(
@@ -42,7 +64,7 @@ def _require_index(container: Container) -> None:
 def search_policies(body: SearchRequest, container: ContainerDep) -> SearchResponse:
     """Natural-language search; every reason quotes exact brochure lines."""
     _require_index(container)
-    return container.search.search(body.query.strip(), body.top)
+    return container.search.search(guarded(body.query), body.top)
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -52,7 +74,7 @@ def ask_policy(body: AskRequest, container: ContainerDep) -> AskResponse:
     brochure = container.store.get(body.product_slug)
     if brochure is None:
         raise NotFoundError("No such policy in the search index.", code="PRODUCT_NOT_FOUND")
-    return container.qa.ask(brochure, body.question.strip())
+    return container.qa.ask(brochure, guarded(body.question))
 
 
 @router.get("/examples", response_model=ExamplesResponse)

@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from app.config import SAMPLE_KYC_DIR
+from app.config import SAMPLE_KYC_DIR, get_settings
 from app.samples.scenarios import BUILDERS, KycSample, Person
 from insurewise_common.clock import today_ist
 
@@ -44,12 +44,23 @@ def _customers(http: httpx.Client, admin: dict[str, str]) -> list[tuple[str, str
             "/orders/admin/orders", headers=admin, params={"page": page, "page_size": 100}
         ).json()
         for o in body["items"]:
-            email = o.get("buyer_email")
+            # Admin views mask e-mails (guardrail), so read the real one internally.
+            email = _real_email(o["id"])
             if email and not email.startswith("admin@") and o.get("buyer_name"):
                 seen.setdefault(email, o["buyer_name"])
         if page * body["page_size"] >= body["total"]:
             return sorted(seen.items())
         page += 1
+
+
+def _real_email(order_id: str) -> str | None:
+    settings = get_settings()
+    response = httpx.get(
+        f"http://127.0.0.1:8006/api/v1/internal/policies/{order_id}",
+        headers={"X-Internal-Key": settings.internal_api_key.get_secret_value()},
+        timeout=TIMEOUT,
+    )
+    return response.json().get("buyer_email") if response.is_success else None
 
 
 def _person(name: str, index: int) -> Person:

@@ -36,6 +36,7 @@ from app.models import Claim
 from app.ports import ChatModel
 from app.schemas import Assessment, Citation, Point
 from app.services.claims import _move, run_rule_checks
+from insurewise_common.ai_guardrails import UNTRUSTED_RULE, fence, redact_pii, scan_injection
 from insurewise_common.clock import utcnow
 from insurewise_common.money import format_inr
 
@@ -48,7 +49,8 @@ CONFLICT_CONFIDENCE_CAP = 40
 RULES_ONLY_CONFIDENCE = 35
 MIN_QUOTE_CHARS = 4
 
-SYSTEM_PROMPT = """\
+SYSTEM_PROMPT = (
+    """\
 You are a senior health and motor insurance claims assessor in India. You follow IRDAI
 claim-settlement practice and the policy wording you are given. You assess ONE claim.
 
@@ -81,7 +83,13 @@ missing_information: documents or facts that would make the decision safer.
 suggested_payout_rupees: for approve, the amount you would pay (never more than the claimed
 amount or the cover limit, minus clear deductions such as non-payable items or co-pay);
 for reject, null.
-Write plainly for a claims officer. Keep each explanation under 60 words."""
+Write plainly for a claims officer. Keep each explanation under 60 words.
+
+"""
+    + UNTRUSTED_RULE
+    + """
+Personal data in the material is replaced by placeholders such as [PHONE]; quote them as is."""
+)
 
 _CITATION_SCHEMA = {
     "type": "object",
@@ -151,6 +159,43 @@ def _brochure_lines(brochure: dict[str, Any] | None) -> dict[int, str]:
     }
 
 
+def _r(text: str | None) -> str:
+    """Text as the model sees it: personal data replaced by placeholders."""
+    return redact_pii(text).text
+
+
+def _form_texts(claim: Claim) -> dict[str, str]:
+    return {"description": claim.description, **claim.details}
+
+
+def injection_check(claim: Claim) -> RuleCheck | None:
+    """Guardrail: text in the claim that tries to instruct the AI (shown to the officer)."""
+    found: list[str] = []
+    for key, value in _form_texts(claim).items():
+        found += [f"form '{key}': \"{h.snippet}\"" for h in scan_injection(value)]
+    for label, doc in _doc_labels(claim).items():
+        for number, text in enumerate(doc.pages, start=1):
+            found += [f'{label} page {number}: "{h.snippet}"' for h in scan_injection(text)]
+    if not found:
+        return None
+    return RuleCheck(
+        "prompt_injection",
+        "No instructions aimed at the AI in the claim",
+        "warn",
+        "Possible prompt injection, " + "; ".join(found[:3]),
+    )
+
+
+def pii_redacted(claim: Claim) -> dict[str, int]:
+    """How much personal data was replaced before the evidence left for the model."""
+    totals: dict[str, int] = {}
+    texts = list(_form_texts(claim).values()) + [t for d in claim.documents for t in d.pages]
+    for text in texts:
+        for kind, n in redact_pii(text).counts.items():
+            totals[kind] = totals.get(kind, 0) + n
+    return totals
+
+
 def _doc_labels(claim: Claim) -> dict[str, Any]:
     return {f"D{i}": d for i, d in enumerate(claim.documents, start=1)}
 
@@ -166,10 +211,12 @@ def build_evidence(
     out.append(f"claim_type: {spec.label}")
     out.append(f"incident_date: {claim.incident_date.isoformat()}")
     out.append(f"claimed_amount: {format_inr(claim.claimed_amount_paise)}")
-    out.append(f"description: {claim.description}")
+    out.append(fence("CLAIM STORY", _r(claim.description)))
     labels = {f.key: f.label for f in spec.fields}
-    for key, value in claim.details.items():
-        out.append(f"{key} ({labels.get(key, key)}): {value}")
+    details = "\n".join(
+        f"{key} ({labels.get(key, key)}): {_r(value)}" for key, value in claim.details.items()
+    )
+    out.append(fence("CLAIM DETAILS", details))
 
     out.append("\n# POLICY")
     for key in (
@@ -210,8 +257,8 @@ def build_evidence(
             if room <= 0:
                 out.append("(rest of the document truncated)")
                 break
-            chunk = text[:room]
-            out.append(f"### {label} page {number}\n{chunk}")
+            chunk = _r(text)[:room]
+            out.append(f"### {label} page {number}\n{fence(f'{label} PAGE {number}', chunk)}")
             used += len(chunk)
             budget -= len(chunk)
     return "\n".join(out)
@@ -262,12 +309,12 @@ def verify_citation(
         if (
             isinstance(page, int)
             and 1 <= page <= len(doc.pages)
-            and _found(quote, doc.pages[page - 1])
+            and _found(quote, _r(doc.pages[page - 1]))
         ):
             cite.verified = True
         else:  # right document, wrong page: correct the page if the quote is elsewhere
             for number, text in enumerate(doc.pages, start=1):
-                if _found(quote, text):
+                if _found(quote, _r(text)):
                     cite.page, cite.verified = number, True
                     break
     elif source == "policy":
@@ -284,8 +331,8 @@ def verify_citation(
         field = str(raw.get("field") or "")
         cite.field = field
         form = {
-            **claim.details,
-            "description": claim.description,
+            **{k: _r(v) for k, v in claim.details.items()},
+            "description": _r(claim.description),
             "incident_date": claim.incident_date.isoformat(),
             "claimed_amount": format_inr(claim.claimed_amount_paise),
         }
@@ -312,7 +359,7 @@ def _points(
     return [
         Point(
             title=str(p.get("title", ""))[:200],
-            explanation=str(p.get("explanation", ""))[:1200],
+            explanation=_r(str(p.get("explanation", "")))[:1200],
             severity=p.get("severity"),
             citations=[verify_citation(c, claim, lines, checks) for c in p.get("citations", [])][
                 :6
@@ -356,6 +403,14 @@ def finalise(
         confidence = min(confidence, CONFLICT_CONFIDENCE_CAP)
         notes.append("The model gave no citations; confidence capped.")
 
+    if recommendation == "approve" and any(c.id == "prompt_injection" for c in checks):
+        capped = min(confidence, CONFLICT_CONFIDENCE_CAP)
+        notes.append(
+            "Guardrail: the claim contains text aimed at the AI and the model recommends "
+            f"approval. Confidence capped at {capped}%; check the flagged text."
+        )
+        confidence = capped
+
     failed = [c for c in checks if c.status == "fail"]
     if recommendation == "approve" and failed:
         capped = min(confidence, CONFLICT_CONFIDENCE_CAP)
@@ -392,7 +447,7 @@ def finalise(
         model=model_id,
         recommendation=recommendation,
         confidence=confidence,
-        summary=str(raw.get("summary", ""))[:1500],
+        summary=_r(str(raw.get("summary", "")))[:1500],
         reasons=reasons,
         doubts=doubts,
         risks=risks,
@@ -447,6 +502,10 @@ def assess(
 ) -> Assessment:
     """Run checks + model on a submitted claim and move it to the claims officer."""
     checks = run_rule_checks(db, claim)
+    guard = injection_check(claim)
+    if guard is not None:
+        checks.append(guard)
+        logger.warning("guardrail: prompt injection suspected", extra={"claim": claim.claim_ref})
     claim.rule_checks = [c.as_dict() for c in checks]
     if model is None:
         result = rules_only(checks, "The AI model is not configured.")
@@ -460,6 +519,13 @@ def assess(
             result = finalise(raw, claim, lines, checks, model.model_id)
             if not lines:
                 result.notes.append("Policy wording was unavailable; policy terms were not cited.")
+            redacted = pii_redacted(claim)
+            if redacted:
+                result.notes.append(
+                    "Guardrail: personal data was hidden from the model ("
+                    + ", ".join(f"{n} {kind}" for kind, n in sorted(redacted.items()))
+                    + ")."
+                )
             claim.ai_status, claim.ai_error = "completed", None
         except Exception as exc:  # any model/network/parse failure -> rules-only, never stuck
             logger.warning("claim assessment failed", extra={"error": type(exc).__name__})

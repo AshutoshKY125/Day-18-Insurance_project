@@ -31,6 +31,7 @@ from app.schemas import (
     RequirementsOut,
 )
 from app.services import images
+from insurewise_common.ai_guardrails import scan_injection
 from insurewise_common.blob import BlobStore, BlobStoreError
 from insurewise_common.clock import utcnow
 from insurewise_common.errors import (
@@ -106,6 +107,11 @@ def create(
             "You already have a KYC application in progress or verified.",
             code="KYC_EXISTS",
             details={"id": current.public_id, "status": current.status},
+        )
+    typed = (body.full_name, body.address_line, body.city, body.state)
+    if any(scan_injection(text) for text in typed):  # guardrail: these reach the AI reviewer
+        raise ValidationFailedError(
+            "Please enter only your details as printed on your ID.", code="UNSAFE_INPUT"
         )
     id_type = IdType(body.id_type)
     number = normalise_id_number(body.id_number)

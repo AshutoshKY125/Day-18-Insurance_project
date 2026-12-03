@@ -17,6 +17,7 @@ scenarios were submitted, so running the script again does not create duplicates
 import argparse
 import json
 import sys
+import time
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -119,8 +120,22 @@ def main(argv: list[str] | None = None) -> int:
             if key in manifest and not args.files_only:
                 print(f"{key}: already created ({manifest[key]['claim_ref']}), skipped")
                 continue
-            order = _pick(orders, KINDS[key[0]], used)
-            if order is None:
+            order, customer = None, None
+            while (order := _pick(orders, KINDS[key[0]], used)) is not None:
+                # Admin views mask e-mails (guardrail), so read the real one internally.
+                order["buyer_email"] = _snapshot(order["id"])["buyer_email"]
+                login = http.post(
+                    "/auth/login", json={"email": order["buyer_email"], "password": DEMO_PASSWORD}
+                )
+                if login.status_code == 429:  # login rate limit: wait, then try the same user
+                    time.sleep(int(login.headers.get("Retry-After", "5")))
+                    continue
+                if login.status_code == 200:  # seeded demo customer (not e.g. a smoke-test user)
+                    token = login.json()["tokens"]["access_token"]
+                    customer = {"Authorization": f"Bearer {token}"}
+                    break
+                used.add(order["user_id"])
+            if order is None or customer is None:
                 print(f"{key}: no free issued {KINDS[key[0]]} policy found, skipped")
                 continue
             policy = _snapshot(order["id"])
@@ -130,7 +145,6 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{key}: files written to {SAMPLE_CLAIMS_DIR / key}")
                 continue
 
-            customer = _login(http, order["buyer_email"])
             created = http.post("/claims", json=sample.body(order["id"]), headers=customer)
             if created.is_error:
                 print(f"{key}: claim rejected {created.status_code} {created.text[:300]}")

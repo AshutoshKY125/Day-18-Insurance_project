@@ -6,11 +6,20 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.domain.catalog import ID_TYPES, STATUS_LABELS, IdType, KycStatus
 from app.models import KycApplication
-from app.schemas import AdminApplicationOut, AdminItem, AuditOut, CheckOut, KycStats, ReviewIn
+from app.schemas import (
+    AdminApplicationOut,
+    AdminItem,
+    AuditOut,
+    CheckOut,
+    ContactOut,
+    KycStats,
+    ReviewIn,
+)
 from app.services.applications import audit, move, out_fields
 from insurewise_common.clock import utcnow
 from insurewise_common.errors import NotFoundError
 from insurewise_common.pagination import Page, PageParams
+from insurewise_common.privacy import mask_phone
 
 
 def find(db: Session, public_id: str) -> KycApplication:
@@ -38,8 +47,8 @@ def to_admin(app: KycApplication, settings: Settings) -> AdminApplicationOut:
         **out_fields(app, settings),
         user_id=app.user_id,
         gender=app.gender,
-        mobile=app.mobile,
-        address=f"{app.address_line}, {app.city}, {app.state} {app.pincode}",
+        mobile=mask_phone(app.mobile),  # reveal needs a reason
+        address=f"(street hidden), {app.city}, {app.state} {app.pincode}",
         ai_status=app.ai_status,
         ai_error=app.ai_error,
         risk_score=app.risk_score,
@@ -129,3 +138,13 @@ def start_reverify(db: Session, app: KycApplication, officer_id: int) -> KycAppl
     audit(app, f"admin:{officer_id}", "reverify", "Verification re-run requested.")
     db.commit()
     return app
+
+
+def reveal_contact(db: Session, app: KycApplication, officer_id: int, reason: str) -> ContactOut:
+    """Unmasked mobile and address; the reveal and its reason go into the audit log."""
+    audit(app, f"admin:{officer_id}", "pii_revealed", f"Contact details viewed. Reason: {reason}")
+    db.commit()
+    return ContactOut(
+        mobile=app.mobile,
+        address=f"{app.address_line}, {app.city}, {app.state} {app.pincode}",
+    )

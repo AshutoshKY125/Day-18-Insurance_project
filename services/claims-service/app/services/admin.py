@@ -14,6 +14,7 @@ from app.schemas import (
     AdminClaimOut,
     Assessment,
     ClaimStats,
+    ContactOut,
     DecisionIn,
     PolicyOut,
     RuleCheckOut,
@@ -23,6 +24,7 @@ from insurewise_common.clock import utcnow
 from insurewise_common.errors import NotFoundError, ValidationFailedError
 from insurewise_common.money import format_inr
 from insurewise_common.pagination import Page, PageParams
+from insurewise_common.privacy import mask_email
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +45,7 @@ def to_admin(claim: Claim) -> AdminClaimOut:
         **out_fields(claim),
         user_id=claim.user_id,
         claimant_name=claim.claimant_name,
-        claimant_email=claim.claimant_email,
+        claimant_email=mask_email(claim.claimant_email),  # reveal needs a reason
         policy=PolicyOut(
             order_id=p.get("order_id", claim.order_id),
             status=p.get("status", ""),
@@ -195,3 +197,9 @@ def start_reassessment(db: Session, claim: Claim) -> Claim:
 
 
 RunAssessment = Callable[[str], None]
+
+
+def contact(claim: Claim) -> ContactOut:
+    """Unmasked contact details. The route requires a reason; the gateway logs it."""
+    logger.info("claimant contact revealed", extra={"claim": claim.claim_ref})
+    return ContactOut(claimant_name=claim.claimant_name, claimant_email=claim.claimant_email)

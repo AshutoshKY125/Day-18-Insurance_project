@@ -9,11 +9,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_blob_store, notify_later, pdf_response, require_admin, runner
 from app.database import get_db
 from app.domain.state import ClaimStatus
-from app.schemas import AdminClaimItem, AdminClaimOut, ClaimStats, DecisionIn
+from app.schemas import AdminClaimItem, AdminClaimOut, ClaimStats, ContactOut, DecisionIn
 from app.services import admin as service
 from app.services import claims as claims_service
 from app.services.runner import AssessmentRunner
 from insurewise_common.blob import BlobStore
+from insurewise_common.fastapi_support import access_reason, forbid_self_decision
 from insurewise_common.pagination import Page, PageParams
 from insurewise_common.security import CurrentUser
 
@@ -67,12 +68,25 @@ def download_document(
     return pdf_response(name, data)
 
 
+@router.get(
+    "/claims/{claim_id}/contact",
+    response_model=ContactOut,
+    summary="Reveal the claimant's contact details (X-Access-Reason header required)",
+    responses={400: {"description": "ACCESS_REASON_REQUIRED"}},
+)
+def contact(
+    claim_id: str, db: DbDep, _reason: Annotated[str, Depends(access_reason)]
+) -> ContactOut:
+    return service.contact(service.find(db, claim_id))
+
+
 @router.post(
     "/claims/{claim_id}/decision",
     response_model=AdminClaimOut,
     summary="Approve or reject (final; the customer is told by e-mail)",
     responses={
         409: {"description": "INVALID_CLAIM_STATE"},
+        403: {"description": "SELF_DECISION_FORBIDDEN"},
         422: {"description": "AMOUNT_TOO_HIGH"},
     },
 )
@@ -83,7 +97,9 @@ def decide(
     officer: AdminDep,
     notify: Annotated[Callable[..., None], Depends(notify_later)],
 ) -> AdminClaimOut:
-    return service.decide(db, service.find(db, claim_id), body, officer.id, notify)
+    claim = service.find(db, claim_id)
+    forbid_self_decision(claim.user_id, officer)  # guardrail: no decisions on your own claim
+    return service.decide(db, claim, body, officer.id, notify)
 
 
 @router.post(

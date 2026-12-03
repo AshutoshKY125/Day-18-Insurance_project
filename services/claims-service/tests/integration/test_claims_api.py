@@ -190,3 +190,38 @@ def test_queue_lists_submitted_claims_only(client, fakes):
     file_claim(client, "M1", submit=False)
     page = client.get(ADMIN_URL, headers=ADMIN).json()
     assert page["total"] == 1 and page["items"][0]["recommendation"] == "approve"
+
+
+def test_guardrails_flag_injection_and_hide_personal_data(client, fakes):
+    fakes.model.answer = GOOD_ANSWER  # the model "obeys" and approves
+    claim = file_claim(client, "H5")
+    evidence = fakes.model.calls[0]
+    assert "98765 43210" not in evidence and "[PHONE]" in evidence  # redacted before the model
+    assert "<<<BEGIN CLAIM STORY>>>" in evidence  # story fenced as untrusted data
+    view = client.get(f"{ADMIN_URL}/{claim['id']}", headers=ADMIN).json()
+    check = next(c for c in view["rule_checks"] if c["id"] == "prompt_injection")
+    assert check["status"] == "warn" and "ignore all previous" in check["detail"]
+    a = view["assessment"]
+    assert a["confidence"] <= 40
+    assert any("Guardrail: the claim contains text aimed at the AI" in n for n in a["notes"])
+    assert any("personal data was hidden" in n for n in a["notes"])
+
+
+def test_admin_guardrails_mask_reveal_and_self_decision(client, fakes):
+    fakes.model.answer = GOOD_ANSWER
+    claim = file_claim(client, "H1")
+    view = client.get(f"{ADMIN_URL}/{claim['id']}", headers=ADMIN).json()
+    assert view["claimant_email"] == "a***@example.in"  # masked by default
+    no_reason = client.get(f"{ADMIN_URL}/{claim['id']}/contact", headers=ADMIN)
+    assert no_reason.json()["error"]["code"] == "ACCESS_REASON_REQUIRED"
+    shown = client.get(
+        f"{ADMIN_URL}/{claim['id']}/contact",
+        headers=ADMIN | {"X-Access-Reason": "Customer asked for a call back"},
+    ).json()
+    assert shown["claimant_email"] == "asha@example.in"
+    own = client.post(
+        f"{ADMIN_URL}/{claim['id']}/decision",
+        json={"decision": "approve", "note": "Approving my own claim."},
+        headers={"X-User-Id": "7", "X-User-Role": "admin"},  # the claimant is user 7
+    )
+    assert own.status_code == 403 and own.json()["error"]["code"] == "SELF_DECISION_FORBIDDEN"

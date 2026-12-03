@@ -244,3 +244,10 @@ class ClaimStats(BaseModel):
     average_confidence: int | None
     officer_agreed_with_ai: int
     officer_overrode_ai: int
+
+
+class ContactOut(BaseModel):
+    """Personal contact data, only via the reveal endpoint (masked everywhere else)."""
+
+    claimant_name: str | None
+    claimant_email: str | None

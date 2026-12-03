@@ -21,6 +21,7 @@ review queue and an append-only audit log. Feature overview with diagram and scr
 | GET | `/kyc/admin/applications` | admin | Queue (`?status=&q=&page=`) | 403 |
 | GET | `/kyc/admin/applications/{id}` | admin | Checks, model output, audit log | 404 |
 | GET | `/kyc/admin/applications/{id}/images/{kind}` | admin | `id_front`, `id_back`, `selfie` (JPEG, no-store) | 404 `IMAGE_NOT_FOUND`; 503 |
+| GET | `/kyc/admin/applications/{id}/contact` | admin | Reveal mobile and address (`X-Access-Reason`; audited as `pii_revealed`) | 400, 404 |
 | POST | `/kyc/admin/applications/{id}/review` | admin | `{decision: verify|reject, note ≥ 10}` | 409 `INVALID_KYC_STATE`, `CONCURRENT_UPDATE` |
 | POST | `/kyc/admin/applications/{id}/reverify` | admin | Run the model again → 202 | 409 |
 
@@ -60,3 +61,5 @@ Images: blob container `kyc-documents` (or the KYC-only storage account), `kyc/<
 ```
 
 Tests use in-memory SQLite and blob storage and a fake vision model; nothing external is called.
+
+Guardrails (ADR 0022): contact data masked in admin views; officers cannot decide their own case (403 `SELF_DECISION_FORBIDDEN`); text sent to the model is screened, redacted and fenced (`insurewise_common.ai_guardrails`).

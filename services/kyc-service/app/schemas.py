@@ -138,3 +138,10 @@ class KycStats(BaseModel):
     auto_verified: int
     auto_rejected: int
     average_risk: int | None
+
+
+class ContactOut(BaseModel):
+    """Personal contact data, only via the reveal endpoint (masked everywhere else)."""
+
+    mobile: str
+    address: str
