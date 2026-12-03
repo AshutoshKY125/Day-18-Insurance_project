@@ -109,7 +109,10 @@ services:
       PAYMENT_SERVICE_URL: http://payment-service:8007
       NOTIFICATION_SERVICE_URL: http://notification-service:8008
       CLAIMS_SERVICE_URL: http://claims-service:8010
+      ADMIN_AUDIT_PATH: /srv/insurewise/audit/admin-access.jsonl
       KYC_SERVICE_URL: http://kyc-service:8011
+    volumes:
+      - gatewayaudit:/srv/insurewise/audit  # admin access log (ADR 0022)
     depends_on:
       redis:
         condition: service_healthy
@@ -259,5 +262,6 @@ services:
     ports: ["127.0.0.1:5173:8080"]
 
 volumes:
+  gatewayaudit: # append-only admin access log
   blobdata: # Azurite's files (kept PDFs, policy documents); deleted by "down -v"
   pgdata:   # named volume: the database survives "docker compose down" (not "down -v")

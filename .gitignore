@@ -39,6 +39,8 @@ logs/
 data/sample-policies/
 data/sample-claims/
 data/sample-kyc/
+# Admin access log written by the gateway (personal-data access records)
+services/api-gateway/audit/
 # Azurite (local blob storage emulator) files
 data/azurite/
 docs/*.pdf
