@@ -1,0 +1,152 @@
+.back {
+  margin: 0 0 var(--space-2);
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    align-items: start;
+  }
+
+  .decision {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+.main,
+.side {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.h2 {
+  margin-top: 0;
+  font-size: var(--font-size-lg);
+}
+
+.h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.verdictCard {
+  border-top: 4px solid var(--color-primary);
+}
+
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.verdictBadge {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.approve {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.reject {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.meterBox {
+  flex: 1 1 14rem;
+}
+
+.summary {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.meta {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.notes {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.missing {
+  margin-top: var(--space-5);
+}
+
+.story {
+  margin: 0 0 var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) 1fr;
+  gap: var(--space-1) var(--space-3);
+}
+
+.factRow {
+  display: contents;
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.doc {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

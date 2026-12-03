@@ -1,0 +1,143 @@
+.h2 {
+  margin-top: 0;
+  font-size: var(--font-size-lg);
+}
+
+.stepper {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-2);
+}
+
+.stepper li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  background: var(--color-surface);
+}
+
+.stepper .current {
+  border-color: var(--color-primary);
+  color: var(--color-text);
+  font-weight: 700;
+  background: var(--color-primary-soft);
+}
+
+.stepper .done {
+  color: var(--color-success);
+}
+
+.stepNo {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.current .stepNo {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.form > * {
+  max-width: 100%;
+}
+
+.grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.consent {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.consent input {
+  margin-top: 0.25rem;
+  flex-shrink: 0;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.preview {
+  max-width: min(100%, 28rem);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+}
+
+.challenge {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-primary-soft);
+  border: 2px solid var(--color-primary);
+}
+
+.challenge strong {
+  font-size: var(--font-size-xl);
+}
+
+.challengeLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+}
+
+.facts dt {
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}

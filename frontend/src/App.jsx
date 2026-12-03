@@ -4,6 +4,10 @@ import { Layout } from './components/Layout.jsx';
 import { RequireAdmin } from './components/RequireAdmin.jsx';
 import { RequireAuth } from './components/RequireAuth.jsx';
 import { AccountPage } from './pages/AccountPage.jsx';
+import { AdminClaimPage } from './pages/AdminClaimPage.jsx';
+import { AdminClaimsPage } from './pages/AdminClaimsPage.jsx';
+import { AdminKycListPage } from './pages/AdminKycListPage.jsx';
+import { AdminKycPage } from './pages/AdminKycPage.jsx';
 import { AdminDashboardPage } from './pages/AdminDashboardPage.jsx';
 import { AdminOrderPage } from './pages/AdminOrderPage.jsx';
 import { AdminOrdersPage } from './pages/AdminOrdersPage.jsx';
@@ -11,10 +15,14 @@ import { AdminPaymentsPage } from './pages/AdminPaymentsPage.jsx';
 import { AnalysisHistoryPage } from './pages/AnalysisHistoryPage.jsx';
 import { AnalysisPage } from './pages/AnalysisPage.jsx';
 import { CataloguePage } from './pages/CataloguePage.jsx';
+import { ClaimPage } from './pages/ClaimPage.jsx';
+import { ClaimsPage } from './pages/ClaimsPage.jsx';
 import { CheckoutPage } from './pages/CheckoutPage.jsx';
 import { ComparePage } from './pages/ComparePage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { InboxPage } from './pages/InboxPage.jsx';
+import { NewClaimPage } from './pages/NewClaimPage.jsx';
+import { KycPage } from './pages/KycPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { OrderPage } from './pages/OrderPage.jsx';
@@ -54,6 +62,10 @@ export function App() {
         <Route path="orders" element={auth(<OrdersPage />)} />
         <Route path="orders/:orderId" element={auth(<OrderPage />)} />
         <Route path="inbox" element={auth(<InboxPage />)} />
+        <Route path="kyc" element={auth(<KycPage />)} />
+        <Route path="claims" element={auth(<ClaimsPage />)} />
+        <Route path="claims/new" element={auth(<NewClaimPage />)} />
+        <Route path="claims/:claimId" element={auth(<ClaimPage />)} />
         <Route path="account" element={auth(<AccountPage />)} />
         <Route path="policy-decoder/history" element={auth(<AnalysisHistoryPage />)} />
         <Route path="policy-decoder/reports/:id" element={auth(<AnalysisPage />)} />
@@ -64,6 +76,10 @@ export function App() {
         <Route path="admin/orders" element={admin(<AdminOrdersPage />)} />
         <Route path="admin/orders/:orderId" element={admin(<AdminOrderPage />)} />
         <Route path="admin/payments" element={admin(<AdminPaymentsPage />)} />
+        <Route path="admin/claims" element={admin(<AdminClaimsPage />)} />
+        <Route path="admin/kyc" element={admin(<AdminKycListPage />)} />
+        <Route path="admin/kyc/:kycId" element={admin(<AdminKycPage />)} />
+        <Route path="admin/claims/:claimId" element={admin(<AdminClaimPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -1,0 +1,15 @@
+.wrap {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.video {
+  width: 100%;
+  max-width: 32rem;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: #000;
+  transform: scaleX(-1); /* mirror preview only; the captured photo is not mirrored */
+}

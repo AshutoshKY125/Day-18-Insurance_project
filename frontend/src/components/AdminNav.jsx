@@ -6,6 +6,8 @@ const LINKS = [
   { to: '/admin', label: 'Dashboard', end: true },
   { to: '/admin/orders', label: 'Orders' },
   { to: '/admin/payments', label: 'Payments' },
+  { to: '/admin/claims', label: 'Claims' },
+  { to: '/admin/kyc', label: 'KYC' },
 ];
 
 /** Tabs shared by every back-office page. */

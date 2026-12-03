@@ -14,6 +14,8 @@ const FEATURES = [
 
 const ACCOUNT_LINKS = [
   { to: '/orders', label: 'My orders' },
+  { to: '/claims', label: 'My claims' },
+  { to: '/kyc', label: 'Identity (KYC)' },
   { to: '/inbox', label: 'Inbox' },
   { to: '/account', label: 'Account' },
 ];

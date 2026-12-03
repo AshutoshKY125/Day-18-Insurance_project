@@ -27,6 +27,23 @@ export const ORDER_STATUS_LABELS = {
   refunded: 'Refunded',
 };
 
+const CLAIM_TONES = {
+  draft: 'neutral',
+  submitted: 'info',
+  awaiting_review: 'warning',
+  approved: 'success',
+  rejected: 'danger',
+};
+
+/** Labels for claim-history rows (the claim itself carries the server's status_label). */
+export const CLAIM_STATUS_LABELS = {
+  draft: 'Draft',
+  submitted: 'Submitted',
+  awaiting_review: 'With a claims officer',
+  approved: 'Approved',
+  rejected: 'Rejected',
+};
+
 const SEVERITY_TONES = { high: 'danger', medium: 'warning', low: 'info', good: 'success' };
 
 export const SEVERITY_LABELS = {
@@ -38,4 +55,22 @@ export const SEVERITY_LABELS = {
 
 export const vehicleTone = (status) => VEHICLE_TONES[status] ?? 'neutral';
 export const orderTone = (status) => ORDER_TONES[status] ?? 'neutral';
+const KYC_TONES = {
+  draft: 'neutral',
+  submitted: 'info',
+  manual_review: 'warning',
+  verified: 'success',
+  rejected: 'danger',
+};
+
+export const KYC_STATUS_LABELS = {
+  draft: 'Not submitted',
+  submitted: 'Checking',
+  manual_review: 'Manual review',
+  verified: 'Verified',
+  rejected: 'Rejected',
+};
+
+export const kycTone = (status) => KYC_TONES[status] ?? 'neutral';
+export const claimTone = (status) => CLAIM_TONES[status] ?? 'neutral';
 export const severityTone = (severity) => SEVERITY_TONES[severity] ?? 'neutral';

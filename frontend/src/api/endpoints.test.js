@@ -10,6 +10,8 @@ import * as advisor from './advisor.js';
 import * as analyzer from './analyzer.js';
 import * as auth from './auth.js';
 import * as catalogue from './catalogue.js';
+import * as claims from './claims.js';
+import * as kyc from './kyc.js';
 import * as notifications from './notifications.js';
 import * as orders from './orders.js';
 import * as search from './search.js';
@@ -126,6 +128,73 @@ describe.each([
     () => admin.listAdminPayments({ page: 1 }),
     'GET',
     '/payments/admin/payments?page=1',
+  ],
+  ['claims.requirements', () => claims.getClaimRequirements(), 'GET', '/claims/requirements'],
+  ['claims.create', () => claims.createClaim({}), 'POST', '/claims'],
+  ['claims.list', () => claims.listClaims(2), 'GET', '/claims?page=2&page_size=10'],
+  ['claims.get', () => claims.getClaim('c1'), 'GET', '/claims/c1'],
+  ['claims.delete', () => claims.deleteClaim('c1'), 'DELETE', '/claims/c1'],
+  [
+    'claims.upload',
+    () => claims.uploadClaimDocument('c1', 'fir', new File(['%PDF'], 'f.pdf')),
+    'POST',
+    '/claims/c1/documents',
+  ],
+  [
+    'claims.removeDoc',
+    () => claims.removeClaimDocument('c1', 'd1'),
+    'DELETE',
+    '/claims/c1/documents/d1',
+  ],
+  ['claims.submit', () => claims.submitClaim('c1'), 'POST', '/claims/c1/submit'],
+  ['admin.claimStats', () => admin.getClaimStats(), 'GET', '/claims/admin/stats'],
+  [
+    'admin.claims',
+    () => admin.listAdminClaims({ recommendation: 'reject', page: 1 }),
+    'GET',
+    '/claims/admin/claims?recommendation=reject&page=1',
+  ],
+  ['admin.claim', () => admin.getAdminClaim('c1'), 'GET', '/claims/admin/claims/c1'],
+  ['admin.decide', () => admin.decideClaim('c1', {}), 'POST', '/claims/admin/claims/c1/decision'],
+  ['admin.reassess', () => admin.reassessClaim('c1'), 'POST', '/claims/admin/claims/c1/reassess'],
+  ['kyc.requirements', () => kyc.getKycRequirements(), 'GET', '/kyc/requirements'],
+  ['kyc.me', () => kyc.getMyKyc(), 'GET', '/kyc/me'],
+  ['kyc.start', () => kyc.startKyc({}), 'POST', '/kyc/applications'],
+  ['kyc.delete', () => kyc.deleteKyc('k1'), 'DELETE', '/kyc/applications/k1'],
+  [
+    'kyc.id',
+    () => kyc.uploadIdDocument('k1', new File(['x'], 'id.jpg')),
+    'POST',
+    '/kyc/applications/k1/id-document',
+  ],
+  ['kyc.challenge', () => kyc.newChallenge('k1'), 'POST', '/kyc/applications/k1/challenge'],
+  [
+    'kyc.selfie',
+    () => kyc.uploadSelfie('k1', 'two_fingers', new Blob(['x'])),
+    'POST',
+    '/kyc/applications/k1/selfie',
+  ],
+  ['kyc.submit', () => kyc.submitKyc('k1'), 'POST', '/kyc/applications/k1/submit'],
+  ['admin.kycStats', () => admin.getKycStats(), 'GET', '/kyc/admin/stats'],
+  [
+    'admin.kycList',
+    () => admin.listKycApplications({ status: 'manual_review' }),
+    'GET',
+    '/kyc/admin/applications?status=manual_review',
+  ],
+  ['admin.kyc', () => admin.getKycApplication('k1'), 'GET', '/kyc/admin/applications/k1'],
+  [
+    'admin.kycImage',
+    () => admin.getKycImage('k1', 'selfie'),
+    'GET',
+    '/kyc/admin/applications/k1/images/selfie',
+  ],
+  ['admin.kycReview', () => admin.reviewKyc('k1', {}), 'POST', '/kyc/admin/applications/k1/review'],
+  [
+    'admin.kycReverify',
+    () => admin.reverifyKyc('k1'),
+    'POST',
+    '/kyc/admin/applications/k1/reverify',
   ],
   ['search.policies', () => search.searchPolicies('health'), 'POST', '/search/policies'],
   ['search.ask', () => search.askPolicy('a-b', 'co-pay?'), 'POST', '/search/ask'],

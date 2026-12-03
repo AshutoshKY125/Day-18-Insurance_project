@@ -153,7 +153,8 @@ async function send(path, options) {
   } = options;
 
   // A file download still gets JSON when it fails (the error envelope), so accept both.
-  const accept = responseType === 'file' ? 'application/pdf, application/json' : 'application/json';
+  const accept =
+    responseType === 'file' ? 'application/pdf, image/*, application/json' : 'application/json';
   const finalHeaders = { Accept: accept, ...headers };
   let payload;
   if (body instanceof FormData) {
