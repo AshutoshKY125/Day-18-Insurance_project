@@ -6,6 +6,7 @@ import {
   downloadAdminClaimDocument,
   getAdminClaim,
   reassessClaim,
+  revealClaimContact,
 } from '../api/admin.js';
 import { AdminNav } from '../components/AdminNav.jsx';
 import { Alert } from '../components/Alert.jsx';
@@ -23,6 +24,7 @@ import { Loading } from '../components/Loading.jsx';
 import { MoneyInput } from '../components/MoneyInput.jsx';
 import { OrderTimeline } from '../components/OrderTimeline.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { RevealPersonalData } from '../components/RevealPersonalData.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { formatDate, formatDateTime } from '../utils/dates.js';
 import { formatInr, paiseToRupeesInput, rupeesToPaise } from '../utils/money.js';
@@ -382,6 +384,14 @@ export function AdminClaimPage() {
               </dd>
               <dt>Insurer</dt>
               <dd>{c.policy.insurer_name}</dd>
+              <dt>Claimant e-mail</dt>
+              <dd>
+                <RevealPersonalData
+                  masked={c.claimant_email ?? '—'}
+                  reveal={(reason) => revealClaimContact(c.id, reason)}
+                  render={(d) => <strong>{d.claimant_email}</strong>}
+                />
+              </dd>
               <dt>Policyholder</dt>
               <dd>{c.policy.proposer_name}</dd>
               <dt>Cover</dt>

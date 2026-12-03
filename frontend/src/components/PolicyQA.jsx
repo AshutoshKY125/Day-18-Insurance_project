@@ -80,7 +80,14 @@ export function PolicyQA({ productSlug }) {
         ))}
       </div>
       <div aria-live="polite">
-        <ErrorMessage error={error} title="Could not answer right now" />
+        <ErrorMessage
+          error={error}
+          title={
+            error?.code === 'UNSAFE_INPUT'
+              ? 'Blocked by a safety check'
+              : 'Could not answer right now'
+          }
+        />
         {answer && (
           <div className={styles.answer}>
             <p>{answer.answer}</p>

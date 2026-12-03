@@ -120,7 +120,14 @@ export function SmartSearchPage() {
       </Card>
 
       <section aria-live="polite" aria-busy={busy} className={styles.results}>
-        <ErrorMessage error={error} title="Search is not available right now" />
+        <ErrorMessage
+          error={error}
+          title={
+            error?.code === 'UNSAFE_INPUT'
+              ? 'Blocked by a safety check'
+              : 'Search is not available right now'
+          }
+        />
         {data && (
           <>
             <IntentChips intent={data.intent} />

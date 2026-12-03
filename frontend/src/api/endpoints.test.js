@@ -196,6 +196,19 @@ describe.each([
     'POST',
     '/kyc/admin/applications/k1/reverify',
   ],
+  ['admin.accessLog', () => admin.getAccessLog(50), 'GET', '/admin/access-log?limit=50'],
+  [
+    'admin.revealClaim',
+    () => admin.revealClaimContact('c1', 'Customer called us'),
+    'GET',
+    '/claims/admin/claims/c1/contact',
+  ],
+  [
+    'admin.revealKyc',
+    () => admin.revealKycContact('k1', 'Customer called us'),
+    'GET',
+    '/kyc/admin/applications/k1/contact',
+  ],
   ['search.policies', () => search.searchPolicies('health'), 'POST', '/search/policies'],
   ['search.ask', () => search.askPolicy('a-b', 'co-pay?'), 'POST', '/search/ask'],
   ['search.examples', () => search.searchExamples(), 'GET', '/search/examples'],
@@ -207,6 +220,13 @@ describe.each([
 });
 
 describe('special cases', () => {
+  it('sends the access reason header when revealing personal data', async () => {
+    await admin.revealClaimContact('c1', 'Customer asked for a call back');
+    expect(fetchMock.mock.calls[0][1].headers['X-Access-Reason']).toBe(
+      'Customer asked for a call back',
+    );
+  });
+
   it('escapes user input in paths, so it cannot reach another route', async () => {
     await vehicles.insuranceStatus('../internal/x');
     expect(fetchMock.mock.calls[0][0]).toContain('/vehicles/..%2Finternal%2Fx/insurance-status');

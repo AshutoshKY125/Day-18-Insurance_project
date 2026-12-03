@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { getKycApplication, getKycImage, reverifyKyc, reviewKyc } from '../api/admin.js';
+import {
+  getKycApplication,
+  getKycImage,
+  revealKycContact,
+  reverifyKyc,
+  reviewKyc,
+} from '../api/admin.js';
 import { AdminNav } from '../components/AdminNav.jsx';
 import { Alert } from '../components/Alert.jsx';
 import { AuthImage } from '../components/AuthImage.jsx';
@@ -14,6 +20,7 @@ import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { Field } from '../components/Field.jsx';
 import { Loading } from '../components/Loading.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { RevealPersonalData } from '../components/RevealPersonalData.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { formatDate, formatDateTime } from '../utils/dates.js';
 import { kycTone } from '../utils/status.js';
@@ -277,10 +284,26 @@ export function AdminKycPage() {
               Applicant
             </h2>
             <dl className={styles.dl}>
-              <dt>Mobile</dt>
-              <dd>{a.mobile}</dd>
-              <dt>Address</dt>
-              <dd>{a.address}</dd>
+              <dt>Contact</dt>
+              <dd>
+                <RevealPersonalData
+                  masked={
+                    <>
+                      {a.mobile}
+                      <br />
+                      {a.address}
+                    </>
+                  }
+                  reveal={(reason) => revealKycContact(a.id, reason)}
+                  render={(d) => (
+                    <>
+                      <strong>{d.mobile}</strong>
+                      <br />
+                      {d.address}
+                    </>
+                  )}
+                />
+              </dd>
               <dt>Images sent as</dt>
               <dd>{a.image_mode === 'sas_url' ? '10-minute SAS links' : (a.image_mode ?? '—')}</dd>
             </dl>

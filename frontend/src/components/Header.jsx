@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/useAuth.js';
+import { ThemeToggle } from './ThemeToggle.jsx';
 import styles from './Header.module.css';
 
 const FEATURES = [
@@ -82,6 +83,8 @@ export function Header() {
           <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
           <span className={styles.menuLabel}>Menu</span>
         </button>
+
+        <ThemeToggle className={styles.themeToggle} />
 
         <nav
           id="site-nav"

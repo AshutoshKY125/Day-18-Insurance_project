@@ -3,10 +3,7 @@
   padding: var(--space-8) var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 85% 15%, var(--color-primary-soft), transparent 55%),
-    linear-gradient(180deg, var(--color-surface), var(--color-surface-muted));
-  box-shadow: var(--shadow-sm);
+  background: var(--color-surface);
 }
 
 .eyebrow {
@@ -54,9 +51,7 @@
 
   .featured {
     grid-column: span 2;
-    background:
-      radial-gradient(circle at 100% 0%, var(--color-primary-soft), transparent 60%),
-      var(--color-surface);
+    background: var(--color-primary-soft);
   }
 }
 

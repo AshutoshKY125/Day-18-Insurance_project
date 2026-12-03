@@ -70,3 +70,22 @@ export const reviewKyc = (id, body) =>
 
 export const reverifyKyc = (id) =>
   request(`/kyc/admin/applications/${encodeURIComponent(id)}/reverify`, { method: 'POST' });
+
+// ------------------------------------------------------------------ data-access guardrails
+const reasonHeader = (reason) => ({ 'X-Access-Reason': reason });
+
+/** Unmasked claimant contact; the reason is required and written to the access log. */
+export const revealClaimContact = (id, reason) =>
+  request(`/claims/admin/claims/${encodeURIComponent(id)}/contact`, {
+    headers: reasonHeader(reason),
+  });
+
+/** Unmasked KYC mobile and address; the reason is required and audited. */
+export const revealKycContact = (id, reason) =>
+  request(`/kyc/admin/applications/${encodeURIComponent(id)}/contact`, {
+    headers: reasonHeader(reason),
+  });
+
+/** The gateway's admin access log, newest first. */
+export const getAccessLog = (limit = 200, options) =>
+  request('/admin/access-log', { ...options, query: { limit } });

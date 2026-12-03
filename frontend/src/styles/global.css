@@ -4,30 +4,30 @@
  */
 
 :root {
-  /* colour */
-  --color-bg: #f5f7fa;
+  /* colour: light, calm and minimal (low-contrast borders, almost no shadow) */
+  --color-bg: #fafbfc;
   --color-surface: #ffffff;
-  --color-surface-muted: #f0f3f6;
-  --color-text: #101828;
-  --color-text-muted: #526070;
-  --color-border: #dde3ea;
-  --color-border-strong: #c3ccd6;
+  --color-surface-muted: #f4f6f8;
+  --color-text: #1d2733;
+  --color-text-muted: #5b6776;
+  --color-border: #e7eaef;
+  --color-border-strong: #cfd5dd;
   --color-primary: #0f766e;
   --color-primary-hover: #0b5e58;
   --color-primary-contrast: #ffffff;
-  --color-primary-soft: #e7f5f2; /* tinted backgrounds: active nav, hero, highlights */
+  --color-primary-soft: #eef8f6; /* tinted backgrounds: active nav, hero, highlights */
   --color-focus: #2563eb;
 
   /* status colours: always paired with text or an icon, never the only signal */
   --color-danger: #b42318;
-  --color-danger-bg: #fef3f2;
-  --color-warning: #9a5b00;
-  --color-warning-bg: #fff8e6;
+  --color-danger-bg: #fef4f3;
+  --color-warning: #8a5300;
+  --color-warning-bg: #fff9eb;
   --color-success: #067647;
-  --color-success-bg: #ecfdf3;
+  --color-success-bg: #effbf4;
   --color-info: #1d4ed8;
-  --color-info-bg: #eff4ff;
-  --color-neutral-bg: #eef1f4;
+  --color-info-bg: #f2f6ff;
+  --color-neutral-bg: #f1f3f6;
 
   /* type */
   --font-sans:
@@ -38,7 +38,7 @@
   --font-size-xl: 1.5rem;
   --font-size-2xl: 2rem;
   --line-height: 1.6;
-  --font-weight-heading: 750;
+  --font-weight-heading: 700;
 
   /* spacing scale (4 px grid) */
   --space-1: 0.25rem;
@@ -49,31 +49,61 @@
   --space-6: 2rem;
   --space-8: 3rem;
 
-  /* shape */
+  /* shape: flat surfaces separated by hairlines; shadow only for floating things */
   --radius-sm: 8px;
   --radius: 12px;
-  --radius-lg: 18px;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 5%);
-  --shadow: 0 1px 2px rgb(16 24 40 / 4%), 0 2px 8px rgb(16 24 40 / 6%);
-  --shadow-lg: 0 4px 6px rgb(16 24 40 / 4%), 0 12px 24px rgb(16 24 40 / 10%);
+  --radius-lg: 16px;
+  --shadow-sm: none;
+  --shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  --shadow-lg: 0 8px 24px rgb(16 24 40 / 8%);
   --transition: 150ms ease;
 
   --content-width: 72rem;
+  color-scheme: light;
 }
 
+/* Dark theme: chosen with the toggle (data-theme="dark") ... */
+:root[data-theme='dark'] {
+  --color-bg: #0f1419;
+  --color-surface: #161c23;
+  --color-surface-muted: #1d252e;
+  --color-text: #e6ebf0;
+  --color-text-muted: #9ba6b2;
+  --color-border: #27313b;
+  --color-border-strong: #3a4652;
+  --color-primary: #2dd4bf;
+  --color-primary-hover: #5eead4;
+  --color-primary-contrast: #062925;
+  --color-primary-soft: #11302c;
+  --color-focus: #60a5fa;
+  --color-danger: #fca5a5;
+  --color-danger-bg: #3b1513;
+  --color-warning: #fcd34d;
+  --color-warning-bg: #3a2a07;
+  --color-success: #6ee7b7;
+  --color-success-bg: #0b2e22;
+  --color-info: #93c5fd;
+  --color-info-bg: #13244a;
+  --color-neutral-bg: #232c36;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-lg: 0 8px 24px rgb(0 0 0 / 45%);
+  color-scheme: dark;
+}
+
+/* ... or by the operating system when no choice was saved. Same values as above. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0d1217;
-    --color-surface: #161e27;
-    --color-surface-muted: #1f2933;
-    --color-text: #e8edf2;
-    --color-text-muted: #a3adb8;
-    --color-border: #2c3844;
-    --color-border-strong: #3d4a57;
+  :root:not([data-theme='light']) {
+    --color-bg: #0f1419;
+    --color-surface: #161c23;
+    --color-surface-muted: #1d252e;
+    --color-text: #e6ebf0;
+    --color-text-muted: #9ba6b2;
+    --color-border: #27313b;
+    --color-border-strong: #3a4652;
     --color-primary: #2dd4bf;
     --color-primary-hover: #5eead4;
     --color-primary-contrast: #062925;
-    --color-primary-soft: #0f2e2b;
+    --color-primary-soft: #11302c;
     --color-focus: #60a5fa;
     --color-danger: #fca5a5;
     --color-danger-bg: #3b1513;
@@ -83,10 +113,10 @@
     --color-success-bg: #0b2e22;
     --color-info: #93c5fd;
     --color-info-bg: #13244a;
-    --color-neutral-bg: #26313c;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
-    --shadow: 0 1px 3px rgb(0 0 0 / 35%), 0 2px 8px rgb(0 0 0 / 25%);
+    --color-neutral-bg: #232c36;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%);
     --shadow-lg: 0 8px 24px rgb(0 0 0 / 45%);
+    color-scheme: dark;
   }
 }
 

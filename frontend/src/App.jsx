@@ -4,6 +4,7 @@ import { Layout } from './components/Layout.jsx';
 import { RequireAdmin } from './components/RequireAdmin.jsx';
 import { RequireAuth } from './components/RequireAuth.jsx';
 import { AccountPage } from './pages/AccountPage.jsx';
+import { AdminAccessLogPage } from './pages/AdminAccessLogPage.jsx';
 import { AdminClaimPage } from './pages/AdminClaimPage.jsx';
 import { AdminClaimsPage } from './pages/AdminClaimsPage.jsx';
 import { AdminKycListPage } from './pages/AdminKycListPage.jsx';
@@ -78,6 +79,7 @@ export function App() {
         <Route path="admin/payments" element={admin(<AdminPaymentsPage />)} />
         <Route path="admin/claims" element={admin(<AdminClaimsPage />)} />
         <Route path="admin/kyc" element={admin(<AdminKycListPage />)} />
+        <Route path="admin/access-log" element={admin(<AdminAccessLogPage />)} />
         <Route path="admin/kyc/:kycId" element={admin(<AdminKycPage />)} />
         <Route path="admin/claims/:claimId" element={admin(<AdminClaimPage />)} />
         <Route path="*" element={<NotFoundPage />} />

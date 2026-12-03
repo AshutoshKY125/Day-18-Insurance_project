@@ -8,6 +8,7 @@ const LINKS = [
   { to: '/admin/payments', label: 'Payments' },
   { to: '/admin/claims', label: 'Claims' },
   { to: '/admin/kyc', label: 'KYC' },
+  { to: '/admin/access-log', label: 'Access log' },
 ];
 
 /** Tabs shared by every back-office page. */

@@ -12,11 +12,6 @@
     grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr);
     align-items: start;
   }
-
-  .decision {
-    position: sticky;
-    top: 5rem;
-  }
 }
 
 .main,
