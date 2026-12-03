@@ -27,3 +27,5 @@ Format: [Michael Nygard's template](https://cognitect.com/blog/2011/11/15/docume
 | [0017](0017-local-hybrid-search-index.md) | Search index: structured facts store + local Chroma vectors | Accepted |
 | [0018](0018-brochures-generated-from-catalogue-data.md) | Policy brochures generated from the catalogue's structured data | Accepted |
 | [0019](0019-blob-storage-for-documents.md) | Blob storage (Azure / Azurite) for kept policy PDFs and issued policy documents | Accepted |
+| [0020](0020-ai-assisted-claims-with-human-decision.md) | Claims: AI-assisted assessment with verified citations, human decision | Accepted |
+| [0021](0021-ekyc-with-vision-model.md) | e-KYC: vision model reports, code decides, people review doubts | Accepted |

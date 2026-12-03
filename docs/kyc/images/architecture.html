@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>InsureWise e-KYC Architecture</title>
+<!-- Source of docs/kyc/images/architecture.png. Re-render: see docs/kyc/README.md. -->
+<style>
+  :root {
+    --navy: #13294b; --teal: #0f766e; --teal-bg: #e6f4f2; --blue-bg: #eaf1fb;
+    --purple-bg: #f1ebfd; --amber-bg: #fff6e0; --amber: #9a5b00; --red-bg: #fdeeee; --red: #b42318;
+    --green-bg: #e9f8ef; --green: #067647; --line: #c9d3df; --text: #17202a; --muted: #55616e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1600px; background: #f3f6fa; color: var(--text);
+         font: 12.5px/1.4 "Segoe UI", system-ui, sans-serif; }
+  .page { padding: 16px; display: grid; gap: 12px; }
+  header { background: var(--navy); color: #fff; border-radius: 10px; padding: 12px 18px;
+           display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 3px 0 0; color: #c8d6ea; font-size: 13.5px; }
+  .tag { background: #24406e; border: 1px solid #3c5a8c; border-radius: 7px; padding: 6px 10px; font-weight: 600; }
+  .lane { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .lane h2 { margin: 0 0 8px; font-size: 15px; color: var(--navy); }
+  .flow { display: flex; gap: 8px; align-items: stretch; }
+  .arrow { align-self: center; color: var(--teal); font-size: 22px; font-weight: 800; }
+  .box { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .box b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .box small { color: var(--muted); display: block; }
+  .box .ic { font-size: 20px; float: right; }
+  .cust { background: var(--blue-bg); border-color: #b9cdf2; }
+  .svc { background: var(--teal-bg); border-color: #9fd3c9; }
+  .ai { background: var(--purple-bg); border-color: #cdb8f3; }
+  .rule { background: var(--amber-bg); border-color: #f1d79c; }
+  .cols { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 12px; }
+  ul { margin: 0; padding-left: 18px; } li { margin-bottom: 3px; }
+  .out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .o { border-radius: 8px; padding: 8px; font-weight: 600; }
+  .o small { display: block; font-weight: 400; color: var(--muted); }
+  .v { background: var(--green-bg); color: var(--green); }
+  .m { background: var(--amber-bg); color: var(--amber); }
+  .r { background: var(--red-bg); color: var(--red); }
+  footer { text-align: center; color: var(--muted); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>InsureWise e-KYC: ID + live selfie, checked by gpt-4.1 Vision</h1>
+      <p>kyc-service (FastAPI, :8011) · Azure Blob Storage (private, SAS links) · Azure AI Foundry gpt-4.1 vision · Pillow · PostgreSQL in Docker</p>
+    </div>
+    <div class="tag">The model reports. Code decides. People review doubts.</div>
+  </header>
+
+  <div class="lane">
+    <h2>1 · Wizard (React, /kyc)</h2>
+    <div class="flow">
+      <div class="box cust"><span class="ic">📝</span><b>1. Details + consent</b><small>Name, DOB, gender, mobile, address, ID type + number. Aadhaar kept masked (XXXXXXXX1234) + keyed hash.</small></div>
+      <div class="arrow">→</div>
+      <div class="box cust"><span class="ic">📇</span><b>2. ID photo</b><small>JPEG/PNG/WebP ≤ 8 MB, phone camera (capture="environment").</small></div>
+      <div class="arrow">→</div>
+      <div class="box cust"><span class="ic">✌️</span><b>3. Live selfie</b><small>Server picks a random gesture (V sign, thumbs-up, palm, 3 fingers, touch ear), valid 5 min; getUserMedia → canvas → JPEG.</small></div>
+      <div class="arrow">→</div>
+      <div class="box cust"><span class="ic">✅</span><b>4. Review + submit (202)</b><small>Status page polls: checking → verified / manual review / rejected with reasons.</small></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>2 · Verification (kyc-service background task)</h2>
+    <div class="flow">
+      <div class="box svc"><span class="ic">🖼️</span><b>Clean every image (Pillow)</b><small>Decode = real image · re-encode JPEG (EXIF/GPS dropped) · ≤1600 px · brightness, glare, sharpness measured</small></div>
+      <div class="arrow">→</div>
+      <div class="box svc"><span class="ic">☁️</span><b>Blob storage</b><small>Private container kyc-documents · kyc/&lt;app&gt;/id_front.jpg, selfie.jpg · optional separate KYC storage account</small></div>
+      <div class="arrow">→</div>
+      <div class="box svc"><span class="ic">🔗</span><b>Temporary links</b><small>10-minute read-only SAS URL per image (Azure). Azurite: inline base64 instead (the model cannot reach a local emulator).</small></div>
+      <div class="arrow">→</div>
+      <div class="box ai"><span class="ic">🤖</span><b>gpt-4.1 Vision, strict JSON</b><small>Reads ID fields, type, glare/blur, tampering signs, screen/photocopy · compares faces (verification only) · reports the gesture it SEES (not told which was asked) · real person?</small></div>
+      <div class="arrow">→</div>
+      <div class="box rule"><span class="ic">⚖️</span><b>Checks + decision (code)</b><small>Cross-validate name (fuzzy), DOB (day-first dates), ID last 4, gender, expiry, age ≥ 18, gesture = challenge, duplicates across accounts</small></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="lane">
+      <h2>3 · Outcome</h2>
+      <div class="out">
+        <div class="o v">Verified<small>every check passes (no person needed)</small></div>
+        <div class="o m">Manual review<small>face, gesture, real person, tampering, photocopy, duplicate ID, unreadable field</small></div>
+        <div class="o r">Rejected<small>wrong document, DOB / ID number mismatch, expired, severe glare, under 18 (customer can retry)</small></div>
+      </div>
+      <p style="margin:8px 0 0">Risk score = 35 × fails + 12 × warnings (max 100). Model failure or no model → manual review.</p>
+    </div>
+    <div class="lane">
+      <h2>4 · Admin review (/admin/kyc)</h2>
+      <ul>
+        <li>Queue: face result, gesture match, risk, status; KPIs (waiting, auto-verified, auto-rejected)</li>
+        <li>ID and selfie side by side (fetched with the token; never public)</li>
+        <li>Checks table, entered vs read from the ID, raw model notes</li>
+        <li>VERIFY / REJECT with a note (confirm, final) · run the AI again</li>
+      </ul>
+    </div>
+    <div class="lane">
+      <h2>Data (kyc DB: SQLite local, PostgreSQL in Docker)</h2>
+      <ul>
+        <li><b>kyc_applications</b>: details, masked ID + HMAC, challenge, status, version (optimistic lock), result JSON, risk, reasons</li>
+        <li><b>kyc_files</b>: kind, blob name, size, sha256, quality metrics</li>
+        <li><b>kyc_audit_events</b>: append-only who / what / when (customer, system, ai, admin:&lt;id&gt;)</li>
+        <li>Fake data: 6 drawn scenarios (K1-K6) → scripts\seed-kyc.ps1</li>
+      </ul>
+    </div>
+  </div>
+  <footer>All ID cards and faces in the samples are drawn and fictional. ADR 0021 · docs/kyc/README.md</footer>
+</div>
+</body>
+</html>

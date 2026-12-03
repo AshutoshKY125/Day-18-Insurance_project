@@ -12,6 +12,7 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **Basis point (bp)** | 1/100 of a percent. 18 % = 1800 bp. [01] |
 | **Blob storage** | Cheap, durable storage for files (blobs) addressed by name inside containers: Azure Blob Storage, Amazon S3. The database keeps only the blob's name. [15] |
 | **Cascading failure** | One slow/failed service makes its callers hang and fail, and so on up the chain. Prevented with timeouts. [01] |
+| **Citation verification** | Checking in code that each quote an AI cites really appears in the cited source; unverified quotes are flagged and lower the confidence. [16] |
 | **CLAUDE.md** | The repo's engineering rulebook, read automatically by Claude Code. [00] |
 | **Closure** | An inner function that remembers variables from the function that created it. [01] |
 | **Content-Disposition** | Response header that makes the browser save a file (`attachment`) under a suggested name; `filename*` carries non-ASCII names. [15] |
@@ -21,15 +22,19 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **Decorator** | A function that wraps another function to add behaviour (`@require_internal_key(...)`). [01] |
 | **Dependency injection** | Code declares what it needs and the framework provides it (FastAPI `Depends`). [01] |
 | **Dot-sourcing** | PowerShell `. .\file.ps1`: run a script in the caller's scope so its functions and variables become available. [01] |
+| **e-KYC** | Electronic Know Your Customer: verifying a customer's identity online (details, ID document, live photo) before a policy is issued (IRDAI). [17] |
 | **Editable install** | `pip install -e`: install a pointer to source code so edits take effect without reinstalling. [01] |
 | **Environment variable** | A named value the OS passes to a process, used for configuration and secrets. [01] |
 | **Error envelope** | One fixed JSON shape for all errors: `{"error": {code, message, details, request_id}}`. [01] |
+| **EXIF** | Metadata inside photos (camera, time, often GPS location). Re-encoding the image drops it. [17] |
 | **Fixture (pytest)** | A function that prepares something a test needs. Tests receive it by parameter name. [01] |
 | **Formatter** | A tool that rewrites code layout consistently (ruff format). [01] |
 | **Generic type** | A class with a type parameter, e.g. `Page[T]` → `Page[ProductOut]`. [01] |
+| **Human in the loop** | Design where an AI proposes and a person makes the final decision (claims: the officer clicks APPROVE/REJECT). [16] |
 | **Idempotent** | Safe to repeat: doing it twice has the same effect as once. [01] |
 | **Line endings** | Invisible newline characters: LF on Unix, CRLF on Windows. [01] |
 | **Linter** | A tool that reports likely bugs, smells and style issues (ruff check). [01] |
+| **Liveness check** | Proof that a selfie is taken live by a real person now, e.g. a random gesture the person could not prepare for. [17] |
 | **Liveness probe** | `/health`: is the process alive? Failure leads to a restart. Must not check dependencies. [01] |
 | **Log injection** | Forging or corrupting log lines through attacker-controlled input such as a header. [01] |
 | **Mermaid** | Text-based diagram syntax rendered by GitHub. [01] |
@@ -40,13 +45,16 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **Object URL** | A temporary `blob:` URL for data held in browser memory (`URL.createObjectURL`), used to save a fetched file; revoke it afterwards. [15] |
 | **Pagination** | Returning list results one page at a time (`page`, `page_size`, `total`). [01] |
 | **Readiness probe** | `/ready`: can the service handle traffic now (e.g. DB reachable)? Failure withholds traffic. [01] |
+| **SAS URL** | Shared Access Signature: a signed, expiring link that grants limited access (e.g. read one blob for 10 minutes) to private Azure storage. [17] |
 | **Semantic versioning** | MAJOR.MINOR.PATCH. A major bump may break compatibility. [01] |
 | **Skill (agent skill)** | A Markdown procedure with front matter that an AI assistant loads when relevant. [00] |
 | **Splatting** | PowerShell `@args`: pass array or hashtable items as separate arguments. [01] |
 | **src layout** | Package code under `src/` so tests run against the installed package. [01] |
 | **Structured logging** | Logs as machine-readable records (JSON) instead of free text. [01] |
+| **Structured outputs** | Asking an LLM to answer in a given JSON schema (`response_format=json_schema`, strict), so the answer always parses. [16] |
 | **Timing attack** | Inferring a secret from how long comparisons take. Prevented by constant-time comparison. [01] |
 | **Virtual environment** | A private Python installation and package set per project or service. [01] |
+| **Waiting period** | Time after the policy starts during which some claims are not paid (30 days for illness, years for pre-existing diseases). [16] |
 | **WSGI** | The synchronous predecessor of ASGI. Used by Flask. [01] |
 | **YAML front matter** | Metadata between `---` lines at the top of a Markdown file. [00] |
 | **502 / 503 / 504** | Bad gateway (invalid upstream reply) / service unavailable (could not reach it) / gateway timeout (reached it, no answer in time). [02] |

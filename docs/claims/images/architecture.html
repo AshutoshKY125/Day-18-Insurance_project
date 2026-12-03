@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>InsureWise Claims Architecture</title>
+<!-- Source of docs/claims/images/architecture.png. Re-render: see docs/claims/README.md. -->
+<style>
+  :root {
+    --navy: #13294b; --teal: #0f766e; --teal-bg: #e6f4f2; --blue: #1d4ed8; --blue-bg: #eaf1fb;
+    --purple: #5b21b6; --purple-bg: #f1ebfd; --amber: #9a5b00; --amber-bg: #fff6e0;
+    --red: #b42318; --red-bg: #fdeeee; --green: #067647; --green-bg: #e9f8ef;
+    --line: #c9d3df; --text: #17202a; --muted: #55616e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1600px; background: #f3f6fa; color: var(--text);
+         font: 12.5px/1.4 "Segoe UI", system-ui, sans-serif; }
+  .page { padding: 16px; display: grid; gap: 12px; }
+  header { background: var(--navy); color: #fff; border-radius: 10px; padding: 12px 18px;
+           display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 3px 0 0; color: #c8d6ea; font-size: 13.5px; }
+  .tag { background: #24406e; border: 1px solid #3c5a8c; border-radius: 7px; padding: 6px 10px;
+         font-weight: 600; font-size: 12px; }
+  .row { display: grid; gap: 12px; }
+  .lane { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .lane h2 { margin: 0 0 8px; font-size: 15px; color: var(--navy); }
+  .flow { display: flex; align-items: stretch; gap: 8px; }
+  .arrow { align-self: center; color: var(--teal); font-size: 22px; font-weight: 800; }
+  .box { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff; }
+  .box b { display: block; font-size: 13px; margin-bottom: 2px; }
+  .box small { color: var(--muted); display: block; }
+  .box .ic { font-size: 20px; float: right; }
+  .cust { background: var(--blue-bg); border-color: #b9cdf2; }
+  .gw { background: #eef2f7; }
+  .svc { background: var(--teal-bg); border-color: #9fd3c9; }
+  .ai { background: var(--purple-bg); border-color: #cdb8f3; }
+  .rule { background: var(--amber-bg); border-color: #f1d79c; }
+  .human { background: var(--green-bg); border-color: #a9dfbf; }
+  .store { background: #fff; border-style: dashed; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; }
+  ol, ul { margin: 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11px;
+          font-weight: 700; margin-right: 4px; }
+  .p-pass { background: var(--green-bg); color: var(--green); }
+  .p-warn { background: var(--amber-bg); color: var(--amber); }
+  .p-fail { background: var(--red-bg); color: var(--red); }
+  .states { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-weight: 600; }
+  .st { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: #fff; }
+  .muted { color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>InsureWise Claims: AI-assisted assessment, human decision</h1>
+      <p>claims-service (FastAPI, :8010) · Azure AI Foundry gpt-4.1 · Azure Blob Storage / Azurite · rule engine · validator dashboard</p>
+    </div>
+    <div class="tag">The AI recommends. A claims officer decides.</div>
+  </header>
+
+  <div class="lane">
+    <h2>1 · Intake (customer)</h2>
+    <div class="flow">
+      <div class="box cust"><span class="ic">🧑</span><b>Customer (React)</b><small>/claims/new: policy, claim type, date, amount, story + type-specific fields drawn from GET /claims/requirements</small></div>
+      <div class="arrow">→</div>
+      <div class="box gw"><span class="ic">🛡️</span><b>API gateway :8000</b><small>JWT login required · /claims/admin needs role admin · X-Internal-Key, X-User-Id added</small></div>
+      <div class="arrow">→</div>
+      <div class="box svc"><span class="ic">📋</span><b>claims-service: draft</b><small>POST /claims → order-service /internal/policies/{id}: owner, status, cover dates, sum insured / IDV, vehicle</small></div>
+      <div class="arrow">→</div>
+      <div class="box svc"><span class="ic">📎</span><b>Proof PDFs (one by one)</b><small>%PDF check, ≤10 MB, pypdf text per page → DB; file → blob <i>claim-documents/claims/&lt;claim&gt;/&lt;doc&gt;.pdf</i></small></div>
+      <div class="arrow">→</div>
+      <div class="box svc"><span class="ic">✍️</span><b>Submit (202)</b><small>Declaration required · all required documents present · "claim received" e-mail · assessment starts in background</small></div>
+    </div>
+  </div>
+
+  <div class="lane">
+    <h2>2 · Assessment (background task, one model call)</h2>
+    <div class="flow">
+      <div class="box rule"><span class="ic">⚖️</span><b>Rule checks (code)</b><small>policy active · incident in cover · type matches policy · amount ≤ cover · required docs · 30-day waiting period · 24-h stay · deadlines · vehicle matches · licence · FIR · keys · duplicates</small></div>
+      <div class="arrow">→</div>
+      <div class="box ai"><span class="ic">📦</span><b>Evidence pack</b><small>Claim form · policy facts · policy wording (numbered brochure lines from catalogue) · rule results · documents D1..Dn page by page (capped)</small></div>
+      <div class="arrow">→</div>
+      <div class="box ai"><span class="ic">🤖</span><b>gpt-4.1 (Azure AI Foundry)</b><small>Strict JSON schema, temperature 0: recommendation, confidence, summary, reasons, doubts, risks (severity), missing info, payout. Every point cites a quote.</small></div>
+      <div class="arrow">→</div>
+      <div class="box rule"><span class="ic">🔍</span><b>Verify + guardrails (code)</b><small>Each quote searched in its source (page/line corrected) · confidence × verified share · cap 40% if approving despite a failed rule · notes list every change</small></div>
+      <div class="arrow">→</div>
+      <div class="box svc"><span class="ic">🗂️</span><b>awaiting_review</b><small>Model down or not configured → rules-only assessment (35%), officer can "Run again"</small></div>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="lane">
+      <h2>3 · Validator dashboard (admin)</h2>
+      <div class="box human" style="margin-bottom:8px"><b>/admin/claims → /admin/claims/:id</b>
+        <ul>
+          <li>Queue: AI verdict + confidence, failed checks, filters; KPIs (waiting, AI approve/reject, agreed / overrode)</li>
+          <li>AI card: ✓ APPROVE / ✗ REJECT, confidence meter, summary, "x of y quotes found", adjustments</li>
+          <li>Reasons · doubts · risks with quotes: <span class="pill p-pass">✓ found</span><span class="pill p-warn">⚠ not found</span> + Open document</li>
+          <li>System checks table: <span class="pill p-pass">Pass</span><span class="pill p-warn">Check</span><span class="pill p-fail">Fail</span></li>
+          <li>Decision: amount (pre-filled with AI payout) + note → APPROVE / REJECT (confirm, final, e-mailed)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="lane">
+      <h2>Claim lifecycle (one transition table)</h2>
+      <div class="states" style="margin-bottom:8px">
+        <span class="st">draft</span>→<span class="st">submitted</span>→<span class="st">awaiting_review</span>→<span class="st" style="color:var(--green)">approved</span>/<span class="st" style="color:var(--red)">rejected</span>
+      </div>
+      <ul>
+        <li><b>reassess</b>: awaiting_review → submitted (officer re-runs the AI)</li>
+        <li>Optimistic locking (<i>version</i>): two officers cannot both decide</li>
+        <li>Stuck in submitted &gt; 10 min after a restart → re-run at start-up</li>
+        <li>History rows record "in line with / against the AI recommendation"</li>
+      </ul>
+    </div>
+    <div class="lane">
+      <h2>Data and dependencies</h2>
+      <ul>
+        <li><b>claims.db</b> (SQLite / Postgres <i>claims</i>): claims, claim_documents (page text, sha256, blob name), claim_events</li>
+        <li><b>Blob storage</b>: private container <i>claim-documents</i>, files served only via authenticated API</li>
+        <li><b>order-service</b> (essential) · <b>catalogue</b> wording (optional) · <b>notification</b> e-mails (fire-and-forget)</li>
+        <li>Customers never see the AI's working paper; only status and the officer's note</li>
+        <li>Fake data: 7 scenarios (H1-H4, M1-M3) → <i>scripts\seed-claims.ps1</i></li>
+      </ul>
+    </div>
+  </div>
+  <footer>All people, hospitals, garages, police stations and insurers are fictional. ADR 0020 · docs/claims/README.md</footer>
+</div>
+</body>
+</html>

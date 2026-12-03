@@ -183,7 +183,7 @@ Expected: about 70 green `[ok]` lines and **`All smoke checks passed.`**
 
 Expected: a table where every row says **PASS**, then `All checks passed.` (about 10 minutes).
 
-If both pass, the whole system works. Sections 6.1 to 6.14 show each service by hand
+If both pass, the whole system works. Sections 6.1 to 6.16 show each service by hand
 (the smoke test does not cover smart search yet: use section 6.12 for it).
 
 ---
@@ -554,6 +554,59 @@ Start-Process "$env:TEMP\policy.pdf"
 and the decoder offers the kept PDF for download. To browse the files themselves, use
 **Azure Storage Explorer** (Azurite: *Local storage emulator*) or the Azure portal.
 
+### 6.15 claims-service: claims with an AI assessor and a human decision
+
+Full description with screenshots: `docs/claims/README.md`.
+
+**Sample claims** (seven fake claims with proof PDFs, made through the gateway on real demo
+policies; needs the demo orders from section 6.10 and, for the AI part, the model from 3b):
+
+```powershell
+.\scripts\seed-claims.ps1
+```
+
+**In the browser**
+
+1. As a customer (`data\sample-claims\manifest.json` lists which demo user owns each sample
+   claim): **My claims** (account menu) → open a claim: status, documents, history.
+2. **Make a claim** → choose a policy and a claim type, fill in the details → **Save and add
+   documents** → attach the PDFs from `data\sample-claims\H1\` → tick the declaration →
+   **Submit claim**. After about 20 seconds the status is *With a claims officer*.
+3. As `admin@insurewise.in`: **Admin → Claims**: the queue with the AI's verdict and confidence.
+   Open a claim: reasons, doubts and risks with quotes (green = found in the source), system
+   checks, documents. Write a note and click **APPROVE** or **REJECT** → confirm.
+4. Back as the customer: the decision and note are on the claim page, and an e-mail is in
+   `services\notification-service\outbox\`.
+
+**Works if:** the seven sample claims reach *With a claims officer*, H2, H3, H4, M2 and M3 are
+recommended for rejection and H1 and M1 for approval, and a decision changes the claim status.
+
+### 6.16 kyc-service: e-KYC with a live selfie
+
+Full description with screenshots: `docs/kyc/README.md`.
+
+**Sample applications** (six drawn ID cards and selfies, through the gateway, by six demo
+customers; needs the demo orders from section 6.10 and the model from 3b):
+
+```powershell
+.\scripts\seed-kyc.ps1
+```
+
+**In the browser**
+
+1. As any demo customer: account menu → **Identity (KYC)**. Fill in step 1 and tick the consent;
+   upload a photo of an ID (for a quick try: `data\sample-kyc\K1\id_front.jpg`); in step 3
+   click **Show my gesture and start the camera**, allow the camera, make the gesture shown and
+   **Take photo** → **Use this photo**; **Submit for verification**.
+2. After about 15 seconds the page shows *Verified*, *Being reviewed by our team* or *Not
+   verified* with the reasons.
+3. As `admin@insurewise.in`: **Admin → KYC**: the queue with face, gesture and risk. Open one:
+   ID and selfie side by side, checks, entered vs read, audit log; write a note and **VERIFY**
+   or **REJECT**.
+
+**Works if:** K2 and K6 are rejected with a reason, K1, K4 and K5 wait for review, and a review
+decision appears in the audit log.
+
 ## 7. Docker mode (optional): PostgreSQL + Redis
 
 The same system in containers, with PostgreSQL instead of SQLite and Redis for the gateway.
@@ -630,7 +683,9 @@ Tick each line. If all are ticked, your InsureWise installation is complete and 
 | 18 | AI mode (optional) | sections 3b, 6.12 | `mode: ai` with one-line summaries |
 | 19 | Admin back office | section 6.13 | dashboard numbers for admin; 403 for customers |
 | 20 | File storage | section 6.14 | policy certificate PDF opens; kept PDF downloads |
-| 21 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
+| 21 | Claims | section 6.15 | 7 sample claims assessed; APPROVE/REJECT works |
+| 22 | e-KYC | section 6.16 | 6 sample applications decided or queued; review works |
+| 23 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
 
 **Where to read more:** `README.md` (overview), `docs\study\` (one chapter per build phase,
 every file explained), `docs\architecture.md`, and `docs\api\` (API contracts).

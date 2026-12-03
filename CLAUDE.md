@@ -24,6 +24,8 @@ beats cleverness.
 | E | Sign up / log in | — | `auth-service` |
 | F | Emails/SMS for welcome, purchase, payment receipts | — | `notification-service` |
 | G | Single entry point for the frontend | — | `api-gateway` |
+| I | Claims: customer submits story, details and proof PDFs; gpt-4.1 recommends approve/reject with confidence, cited reasons, doubts and risks; a claims officer decides on the validator dashboard | Yes (decision: **admin role**) | `claims-service` (+ order-service internal policy facts) |
+| J | e-KYC onboarding: details, ID photo, live webcam selfie with a random gesture; gpt-4.1 Vision reads the images (via 10-minute SAS links), code cross-validates and decides verified / rejected / manual review; admin review queue; audit log | Yes (review: **admin role**) | `kyc-service` |
 | H | Admin back office: dashboard (users, orders, premium, payments), all orders and payments, cancel/refund with the customer rules | **admin role** | gateway (`AuthMode.ADMIN`) + `auth`/`order`/`payment` `/admin` routers (`insurewise_common.fastapi_support.admin_user_dependency`) |
 
 ---
@@ -39,6 +41,8 @@ beats cleverness.
 | Pace | **Phase by phase.** Stop for owner review at the end of every phase (see §10). | Owner is learning; review gates prevent large unreviewed changes. |
 | Market | India: INR, IRDAI terms, Motor Vehicles Act (third-party cover mandatory). **GST:** 18% on motor premiums; individual health and life (term) policies are GST-exempt since 22 Sep 2025. Tax rates live only in `catalogue-service/app/services/pricing.py::GST_RATE_BPS`. Calendar-date rules ("valid today?") use the **Indian date** (`insurewise_common.clock.today_ist`). | Realistic domain rules. All insurer and product names are fictional. |
 | Data | All data is **synthetic** (Faker + hand-written rules). Never use real people's data. | Owner has no data; privacy. |
+| AI for claims | `claims-service`: deterministic rule checks first, then ONE gpt-4.1 call (Azure AI Foundry, strict JSON schema, temperature 0) that must cite every point; code verifies each quote and adjusts the confidence. **The AI recommends, a human decides**: the claim always waits for an admin's APPROVE/REJECT. Model off/down → rules-only assessment. Customers never see the AI's working paper. | Owner's feature; human in the loop for money and health data. ADR 0020. |
+| AI for e-KYC | `kyc-service`: ONE gpt-4.1 vision call reports what the images show (strict JSON); **code decides**: objective failures reject, judgement calls (face, gesture, real person, tampering, duplicates) go to **manual review**, all-pass verifies. Liveness gesture is checked **blind** (the model is not told which gesture was asked). ID numbers stored masked + HMAC; images re-encoded (EXIF stripped), private, model reads them via 10-minute SAS links. | Identity data is the most sensitive data we hold. ADR 0021. |
 | File storage | **Azure Blob Storage** behind `insurewise_common.blob.BlobStore`; local default is the **Azurite** emulator (`UseDevelopmentStorage=true`, started by `run-all.ps1`, an `azurite` container in Docker). Used for PDFs users opt in to keep (analyzer) and policy certificates (orders). Files are served only through our authenticated APIs. Optional: off/down degrades gracefully. | Owner has a storage account; Azure-ready, free locally. ADR 0019. |
 | Git | Repo is pushed to GitHub by the owner at the end. Claude commits only when asked. | Owner's choice. |
 
@@ -60,6 +64,8 @@ beats cleverness.
 | Sample PDF generation | `reportlab` | Creates realistic dummy policy documents; also renders policy certificates in order-service (runtime dependency there). |
 | Study PDF | `scripts/build_study_pdf.py`: `markdown` + `pygments` → HTML, `mermaid` (npm) draws diagrams, headless **Edge/Chrome** prints via the DevTools Protocol (`websocket-client`), `pypdf` reads bookmarks for contents page numbers | Own venv + `package.json` in `scripts/study_pdf/`. ADR 0015. |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `setup.ps1` + `test-all.ps1` on `windows-latest` under Windows PowerShell 5.1; Docker stack + `check-docker.ps1` on `ubuntu-latest` (pwsh) | Same commands as on the owner's machine. ADR 0015. |
+| e-KYC | `pillow` (image validation, re-encode, quality metrics), `openai` SDK → gpt-4.1 vision, SAS links from `azure-storage-blob`; browser `getUserMedia` for the selfie | Only in `kyc-service`. ADR 0021. |
+| Claims AI | `openai` SDK → Azure AI Foundry gpt-4.1 (`response_format=json_schema`), `pypdf` text per page, `reportlab` (dev) for fake proofs | Only in `claims-service`. ADR 0020. |
 | Smart search (RAG) | `chromadb` (local vector store; bundles `onnxruntime` + all-MiniLM-L6-v2 embeddings), `openai` SDK pointed at Azure AI Foundry | Only in `policy-search-service`. ADR 0016–0017. |
 | Dummy data | `Faker` (locale `en_IN`), fixed random seed | Reproducible. |
 | Frontend | **React 18 + Vite**, JavaScript (JSX), plain **CSS Modules**, `react-router-dom` | Stack is React/HTML/CSS — no TypeScript, no CSS framework. |
@@ -102,6 +108,8 @@ beats cleverness.
 | Coverage Advisor | `services/coverage-advisor-service` | FastAPI | 8005 | `advisor.db` | Questionnaire → recommended term-life cover, health cover, top-up, motor add-ons, with plain-language reasoning. Stateless maths + saved plans. |
 | Order | `services/order-service` | FastAPI | 8006 | `order.db` | Quote → proposal → order → issued policy. Owns the purchase state machine. |
 | Payment | `services/payment-service` | FastAPI | 8007 | `payment.db` | **Mock** payment gateway: create intent, confirm/fail, signed webhook back to order-service, refunds. Never handles real card data. |
+| Claims | `services/claims-service` | FastAPI | 8010 | `claims.db` | Claims: form spec, proof PDFs (blob storage), rule checks, AI assessment with verified citations, officer decision. Design: `docs/claims/README.md`. |
+| KYC | `services/kyc-service` | FastAPI | 8011 | `kyc.db` | e-KYC: details, ID + selfie images (blob), vision checks, decision rules, review queue, audit log. Design: `docs/kyc/README.md`. |
 | Notification | `services/notification-service` | **Flask** | 8008 | `notification.db` | Email/SMS via Jinja2 templates. Local mode writes to DB + `outbox/` folder instead of sending. |
 | Frontend | `frontend` | React+Vite | 5173 | — | All UI. Talks **only** to the gateway. |
 | Policy Search | `services/policy-search-service` | FastAPI | 8009 | none: derived index in `data/` (`brochures.json` + Chroma; git-ignored, rebuilt from catalogue) | Natural-language policy search, "why this matches" with brochure evidence, follow-up Q&A. Design: `docs/smart-search/architecture.md`. |
@@ -357,7 +365,9 @@ Each phase also adds/updates its chapter in `docs/study/`.
 | 12 | *Smart search:* Azure AI Foundry model: model-assisted intent, verified summaries, follow-up Q&A with verified citations (built; live check pending the owner's key) |
 | 13 | *Smart search:* frontend: `/smart-search` page, intent chips, evidence cards, "Ask about this policy" ✅ |
 | 14 | *Smart search:* Docker wiring, Azure AI Search adapter, evaluation set, study chapter, PDFs (next) |
-| 15 | *Blob storage:* Azure Blob / Azurite behind `BlobStore`; kept policy PDFs (analyzer), policy certificates (orders) (built; review pending) |
+| 15 | *Blob storage:* Azure Blob / Azurite behind `BlobStore`; kept policy PDFs (analyzer), policy certificates (orders) ✅ |
+| 16 | *Claims:* `claims-service`, claim form + proof PDFs, AI assessment (gpt-4.1) with verified citations, validator dashboard, fake claims (`seed-claims.ps1`) (built; review pending) |
+| 17 | *e-KYC:* `kyc-service`, React wizard with webcam selfie + random gesture, gpt-4.1 Vision via SAS links, decision rules, admin review, audit log, drawn fake data (`seed-kyc.ps1`) (built; review pending) |
 
 Phases 10–14 are detailed in `docs/smart-search/plan.md` (status, what was built, what is next).
 
