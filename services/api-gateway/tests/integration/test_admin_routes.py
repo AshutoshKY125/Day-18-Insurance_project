@@ -37,3 +37,8 @@ def test_admin_token_is_forwarded_with_role(client, upstreams):
     )
     sent = route.calls.last.request.headers
     assert (sent["X-User-Id"], sent["X-User-Role"]) == ("2", "admin")
+
+
+def test_claims_routes_need_login_and_admin_role(client):
+    assert client.get("/api/v1/claims").status_code == 401
+    assert client.get("/api/v1/claims/admin/claims").status_code == 401

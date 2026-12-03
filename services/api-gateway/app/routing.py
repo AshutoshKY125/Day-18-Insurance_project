@@ -67,6 +67,12 @@ ROUTES: tuple[RouteRule, ...] = (
     RouteRule("/api/v1/auth/admin", "auth", AuthMode.ADMIN),
     RouteRule("/api/v1/orders/admin", "orders", AuthMode.ADMIN),
     RouteRule("/api/v1/payments/admin", "payments", AuthMode.ADMIN),
+    # Phase 16: claims. Customers need a login; the officer's routes need the admin role.
+    RouteRule("/api/v1/claims", "claims", AuthMode.REQUIRED),
+    RouteRule("/api/v1/claims/admin", "claims", AuthMode.ADMIN),
+    # Phase 17: e-KYC (customer wizard; the review queue needs the admin role).
+    RouteRule("/api/v1/kyc", "kyc", AuthMode.REQUIRED),
+    RouteRule("/api/v1/kyc/admin", "kyc", AuthMode.ADMIN),
     # Phase 11: smart search. Public; its own bucket because each call may use the LLM.
     RouteRule("/api/v1/search", "search", AuthMode.PUBLIC, rate_limit="ai"),
 )

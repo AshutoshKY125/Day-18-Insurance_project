@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     payment_service_url: str = "http://127.0.0.1:8007"
     notification_service_url: str = "http://127.0.0.1:8008"
     search_service_url: str = "http://127.0.0.1:8009"
+    claims_service_url: str = "http://127.0.0.1:8010"
+    kyc_service_url: str = "http://127.0.0.1:8011"
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -85,6 +87,8 @@ class Settings(BaseSettings):
             "payments": self.payment_service_url,
             "notifications": self.notification_service_url,
             "search": self.search_service_url,
+            "claims": self.claims_service_url,
+            "kyc": self.kyc_service_url,
         }
 
     def upstream_timeout(self, name: str) -> float:
