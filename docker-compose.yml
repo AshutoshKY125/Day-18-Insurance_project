@@ -1,4 +1,4 @@
-# InsureWise in Docker: PostgreSQL + Redis + Azurite + 10 services + the frontend, one command.
+# InsureWise in Docker: PostgreSQL + Redis + Azurite + 12 services + the frontend, one command.
 #
 #   .\scripts\setup.ps1 -SkipSeed -SkipFrontend   # once: creates .env with random secrets
 #   docker compose up --build -d                  # build images and start everything
@@ -51,6 +51,8 @@ services:
       ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?run .\scripts\setup.ps1}
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:?run .\scripts\setup.ps1}
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?run .\scripts\setup.ps1}
+      CLAIMS_DB_PASSWORD: ${CLAIMS_DB_PASSWORD:?run .\scripts\setup.ps1}
+      KYC_DB_PASSWORD: ${KYC_DB_PASSWORD:?run .\scripts\setup.ps1}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/10-init-databases.sh:ro
@@ -106,6 +108,8 @@ services:
       ORDER_SERVICE_URL: http://order-service:8006
       PAYMENT_SERVICE_URL: http://payment-service:8007
       NOTIFICATION_SERVICE_URL: http://notification-service:8008
+      CLAIMS_SERVICE_URL: http://claims-service:8010
+      KYC_SERVICE_URL: http://kyc-service:8011
     depends_on:
       redis:
         condition: service_healthy
@@ -205,6 +209,36 @@ services:
       # Emails written in Docker land in the same folder as local runs: open them from Windows.
       - ./services/notification-service/outbox:/srv/insurewise/services/notification-service/outbox
     ports: ["127.0.0.1:8008:8008"]
+
+  claims-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/claims-service/Dockerfile }
+    image: insurewise/claims-service:local
+    environment:
+      <<: [*common-env, *blob-env]
+      DATABASE_URL: postgresql+psycopg://claims:${CLAIMS_DB_PASSWORD}@postgres:5432/claims
+      ORDER_SERVICE_URL: http://order-service:8006
+      CATALOGUE_SERVICE_URL: http://catalogue-service:8002
+      NOTIFICATION_SERVICE_URL: http://notification-service:8008
+      # Optional: without them claims get a rules-only assessment (ADR 0020).
+      AZURE_FOUNDRY_ENDPOINT: ${AZURE_FOUNDRY_ENDPOINT:-}
+      AZURE_FOUNDRY_API_KEY: ${AZURE_FOUNDRY_API_KEY:-}
+      AZURE_FOUNDRY_MODEL: ${AZURE_FOUNDRY_MODEL:-}
+    ports: ["127.0.0.1:8010:8010"]
+
+  kyc-service:
+    <<: *python-service
+    build: { context: ., dockerfile: services/kyc-service/Dockerfile }
+    image: insurewise/kyc-service:local
+    environment:
+      <<: [*common-env, *blob-env]
+      DATABASE_URL: postgresql+psycopg://kyc:${KYC_DB_PASSWORD}@postgres:5432/kyc
+      # Optional KYC-only storage account; empty = the shared storage above.
+      KYC_AZURE_STORAGE_CONNECTION_STRING: ${KYC_AZURE_STORAGE_CONNECTION_STRING:-}
+      AZURE_FOUNDRY_ENDPOINT: ${AZURE_FOUNDRY_ENDPOINT:-}
+      AZURE_FOUNDRY_API_KEY: ${AZURE_FOUNDRY_API_KEY:-}
+      AZURE_FOUNDRY_MODEL: ${AZURE_FOUNDRY_MODEL:-}
+    ports: ["127.0.0.1:8011:8011"]
 
   # ---------------------------------------------------------------- frontend
   frontend:

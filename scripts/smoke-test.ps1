@@ -344,6 +344,26 @@ Assert-That ($hook.Status -eq 404) 'payment webhook is not reachable from outsid
 $outbox = Join-Path $RepoRoot 'services\notification-service\outbox'
 Assert-That (@(Get-ChildItem $outbox -Filter *.eml -ErrorAction SilentlyContinue).Count -ge 2) 'emails written as .eml files in the local outbox'
 
+Write-Step 'Claims (through the gateway)'
+Assert-That (Test-ServiceHealth -Port 8010) 'claims-service /health'
+$req = Invoke-Api GET '/api/v1/claims/requirements' $null $auth
+Assert-That ($req.Status -eq 200 -and $req.Body.claim_types.Count -eq 3) 'claim types, fields and documents (3 types)'
+$mine = Invoke-Api GET '/api/v1/claims' $null $auth
+Assert-That ($mine.Status -eq 200) 'customer can list their claims'
+$queue = Invoke-Api GET '/api/v1/claims/admin/claims' $null $auth
+Assert-That ($queue.Status -eq 403) 'claims queue is for administrators only'
+$anonClaims = Invoke-Api GET '/api/v1/claims'
+Assert-That ($anonClaims.Status -eq 401) 'claims need a login'
+
+Write-Step 'e-KYC (through the gateway)'
+Assert-That (Test-ServiceHealth -Port 8011) 'kyc-service /health'
+$kreq = Invoke-Api GET '/api/v1/kyc/requirements' $null $auth
+Assert-That ($kreq.Status -eq 200 -and $kreq.Body.id_types.Count -eq 5) 'KYC ID types (5)'
+$kqueue = Invoke-Api GET '/api/v1/kyc/admin/applications' $null $auth
+Assert-That ($kqueue.Status -eq 403) 'KYC review queue is for administrators only'
+$kanon = Invoke-Api GET '/api/v1/kyc/me'
+Assert-That ($kanon.Status -eq 401) 'KYC needs a login'
+
 # --------------------------------------------------------------------------- summary
 Write-Step 'Result'
 if ($script:failures -gt 0) {

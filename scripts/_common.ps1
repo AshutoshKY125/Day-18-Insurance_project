@@ -29,6 +29,8 @@ $Services = @(
     @{ Name = 'payment-service';          Port = 8007; Framework = 'fastapi'; SeedOrder = 5 }
     @{ Name = 'notification-service';     Port = 8008; Framework = 'flask';   SeedOrder = 6 }
     @{ Name = 'policy-search-service';    Port = 8009; Framework = 'fastapi'; SeedOrder = 0 }
+    @{ Name = 'claims-service';           Port = 8010; Framework = 'fastapi'; SeedOrder = 0 }
+    @{ Name = 'kyc-service';              Port = 8011; Framework = 'fastapi'; SeedOrder = 0 }
 )
 
 foreach ($svc in $Services) {
