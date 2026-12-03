@@ -183,7 +183,7 @@ Expected: about 70 green `[ok]` lines and **`All smoke checks passed.`**
 
 Expected: a table where every row says **PASS**, then `All checks passed.` (about 10 minutes).
 
-If both pass, the whole system works. Sections 6.1 to 6.13 show each service by hand
+If both pass, the whole system works. Sections 6.1 to 6.14 show each service by hand
 (the smoke test does not cover smart search yet: use section 6.12 for it).
 
 ---
@@ -517,6 +517,43 @@ stats come back, and the last line (the demo customer's token from section 6) pr
 
 ---
 
+### 6.14 File storage: Azure Blob Storage or Azurite
+
+Two features keep files in blob storage: the **copy of a policy PDF** you choose to keep in
+the decoder, and the **policy certificate** of every issued policy. Out of the box they use
+**Azurite**, Microsoft's local emulator of Azure Blob Storage, which `run-all.ps1` starts in
+its own window (`azurite :10000`). `.\scripts\status.ps1` shows it as a last row.
+
+**Use your Azure storage account instead**
+
+1. Azure portal → your storage account → **Security + networking → Access keys** → copy a
+   **Connection string** (it already contains the key; the key alone is not needed).
+2. Open the `.env` at the repository root in an editor and replace the value:
+   `AZURE_STORAGE_CONNECTION_STRING=<paste the connection string>`. Never commit `.env`.
+3. Restart: `.\scripts\stop-all.ps1`, then `.\scripts\run-all.ps1` (Azurite is no longer started).
+4. Containers `policy-uploads` and `policy-documents` are created on the first file. They are
+   private: files are downloaded only through InsureWise, by their owner (or an admin).
+
+**In the browser**
+
+1. Log in, open the **Policy decoder**, tick **Also keep a copy of the PDF**, decode a sample
+   PDF. The message says *with a copy of the PDF*, and a **Download the PDF** button appears.
+   *My saved reports* shows a **PDF kept** badge; deleting the report deletes the PDF too.
+2. Open **My orders** → an issued policy → **Download policy document (PDF)**. As admin,
+   the order page in the back office has a **Policy document (PDF)** button.
+
+**From PowerShell** (uses `$api` and `$auth` from section 6)
+
+```powershell
+$o = (Invoke-RestMethod "$api/orders?page_size=50" -Headers $auth).items | Where-Object status -eq 'issued' | Select-Object -First 1
+Invoke-WebRequest "$api/orders/$($o.id)/document" -Headers $auth -UseBasicParsing -OutFile "$env:TEMP\policy.pdf"
+Start-Process "$env:TEMP\policy.pdf"
+```
+
+**Works if:** the certificate opens and shows the policy number, cover dates and premium,
+and the decoder offers the kept PDF for download. To browse the files themselves, use
+**Azure Storage Explorer** (Azurite: *Local storage emulator*) or the Azure portal.
+
 ## 7. Docker mode (optional): PostgreSQL + Redis
 
 The same system in containers, with PostgreSQL instead of SQLite and Redis for the gateway.
@@ -592,7 +629,8 @@ Tick each line. If all are ticked, your InsureWise installation is complete and 
 | 17 | Ask about a policy | section 6.12 | 20% co-pay answer citing line 16 |
 | 18 | AI mode (optional) | sections 3b, 6.12 | `mode: ai` with one-line summaries |
 | 19 | Admin back office | section 6.13 | dashboard numbers for admin; 403 for customers |
-| 20 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
+| 20 | File storage | section 6.14 | policy certificate PDF opens; kept PDF downloads |
+| 21 | Docker mode (optional) | section 7 | `Docker stack is healthy.` |
 
 **Where to read more:** `README.md` (overview), `docs\study\` (one chapter per build phase,
 every file explained), `docs\architecture.md`, and `docs\api\` (API contracts).

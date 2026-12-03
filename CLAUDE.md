@@ -39,6 +39,7 @@ beats cleverness.
 | Pace | **Phase by phase.** Stop for owner review at the end of every phase (see §10). | Owner is learning; review gates prevent large unreviewed changes. |
 | Market | India: INR, IRDAI terms, Motor Vehicles Act (third-party cover mandatory). **GST:** 18% on motor premiums; individual health and life (term) policies are GST-exempt since 22 Sep 2025. Tax rates live only in `catalogue-service/app/services/pricing.py::GST_RATE_BPS`. Calendar-date rules ("valid today?") use the **Indian date** (`insurewise_common.clock.today_ist`). | Realistic domain rules. All insurer and product names are fictional. |
 | Data | All data is **synthetic** (Faker + hand-written rules). Never use real people's data. | Owner has no data; privacy. |
+| File storage | **Azure Blob Storage** behind `insurewise_common.blob.BlobStore`; local default is the **Azurite** emulator (`UseDevelopmentStorage=true`, started by `run-all.ps1`, an `azurite` container in Docker). Used for PDFs users opt in to keep (analyzer) and policy certificates (orders). Files are served only through our authenticated APIs. Optional: off/down degrades gracefully. | Owner has a storage account; Azure-ready, free locally. ADR 0019. |
 | Git | Repo is pushed to GitHub by the owner at the end. Claude commits only when asked. | Owner's choice. |
 
 ---
@@ -55,7 +56,8 @@ beats cleverness.
 | Auth | JWT (PyJWT, HS256 locally), passwords hashed with Argon2id (`pwdlib`) | Gateway validates tokens; services trust the gateway's `X-User-Id` header only with a valid internal key. Every service's `/api/v1` routes require `X-Internal-Key`. Token contract: ADR 0008 + `services/auth-service/README.md`. |
 | Service-to-service HTTP | `httpx` with timeouts + retries | Never call another service without a timeout. |
 | PDF reading | `pypdf` | Pure Python, no system deps. |
-| Sample PDF generation | `reportlab` | Creates realistic dummy policy documents. |
+| File storage | `azure-storage-blob` (analyzer, order; shared lib `[blob]` extra), Azurite 3.37 (npm, `scripts/azurite/`; Docker image) | ADR 0019. |
+| Sample PDF generation | `reportlab` | Creates realistic dummy policy documents; also renders policy certificates in order-service (runtime dependency there). |
 | Study PDF | `scripts/build_study_pdf.py`: `markdown` + `pygments` → HTML, `mermaid` (npm) draws diagrams, headless **Edge/Chrome** prints via the DevTools Protocol (`websocket-client`), `pypdf` reads bookmarks for contents page numbers | Own venv + `package.json` in `scripts/study_pdf/`. ADR 0015. |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `setup.ps1` + `test-all.ps1` on `windows-latest` under Windows PowerShell 5.1; Docker stack + `check-docker.ps1` on `ubuntu-latest` (pwsh) | Same commands as on the owner's machine. ADR 0015. |
 | Smart search (RAG) | `chromadb` (local vector store; bundles `onnxruntime` + all-MiniLM-L6-v2 embeddings), `openai` SDK pointed at Azure AI Foundry | Only in `policy-search-service`. ADR 0016–0017. |
@@ -230,7 +232,9 @@ logic; business logic never imports FastAPI/Flask request objects.
 ### Security
 - Secrets only from environment. Commit `.env.example`, never `.env`.
 - Passwords: Argon2 via `pwdlib`. JWT access token 15 min, refresh token 7 days.
-- Validate uploads: PDF only (magic bytes `%PDF`), max 10 MB, never execute or store with user-given filename.
+- Validate uploads: PDF only (magic bytes `%PDF`), max 10 MB, never execute or store with user-given filename
+  (blob names are built from our own ids, e.g. `analyses/<uuid>.pdf`). Store an upload only with the
+  user's opt-in, and delete it with the record it belongs to. Containers are private.
 - Mask PII in logs (email → `a***@domain`, phone → last 4 digits).
 - Payment service is a mock — it must never accept or store real card numbers.
 
@@ -353,6 +357,7 @@ Each phase also adds/updates its chapter in `docs/study/`.
 | 12 | *Smart search:* Azure AI Foundry model: model-assisted intent, verified summaries, follow-up Q&A with verified citations (built; live check pending the owner's key) |
 | 13 | *Smart search:* frontend: `/smart-search` page, intent chips, evidence cards, "Ask about this policy" ✅ |
 | 14 | *Smart search:* Docker wiring, Azure AI Search adapter, evaluation set, study chapter, PDFs (next) |
+| 15 | *Blob storage:* Azure Blob / Azurite behind `BlobStore`; kept policy PDFs (analyzer), policy certificates (orders) (built; review pending) |
 
 Phases 10–14 are detailed in `docs/smart-search/plan.md` (status, what was built, what is next).
 

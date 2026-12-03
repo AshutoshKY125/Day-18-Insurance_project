@@ -13,7 +13,7 @@ learning project, with a study guide of about 600 pages that explains every file
 
 | Feature | Login | Service |
 |---------|-------|---------|
-| 📄 **Policy decoder:** upload a health or motor policy PDF and see the waiting periods, co-pays, room-rent caps, exclusions and deadlines buried in it, scored by severity, with the exact sentence as evidence | optional (saves history) | policy-analyzer (offline rule engine, no AI API) |
+| 📄 **Policy decoder:** upload a health or motor policy PDF and see the waiting periods, co-pays, room-rent caps, exclusions and deadlines buried in it, scored by severity, with the exact sentence as evidence; logged-in users can keep a copy of the PDF | optional (saves history) | policy-analyzer (offline rule engine, no AI API) |
 | 🚗 **Vehicle check:** insurance status of any car or bike by registration number (`MH12AB1234`) | no | vehicle-status (Flask) |
 | 🧮 **Cover planner:** "how much insurance do I actually need?" for term life, health and motor, in plain language with the maths shown | optional (saves plans) | coverage-advisor |
 | 🔎 **Smart search (RAG):** describe what you need in plain English ("cover for my parents under 25k, no co-pay"); each result says what it meets and what it doesn't, quoting the exact brochure lines, and you can ask follow-up questions answered only from that policy's brochure | no | policy-search (Azure AI Foundry, optional; local Chroma vectors) |
@@ -58,7 +58,7 @@ flowchart LR
 | **Services** | auth 8001 · catalogue 8002 · policy-analyzer 8003 · vehicle-status 8004 (Flask) · coverage-advisor 8005 · order 8006 · payment 8007 · notification 8008 (Flask) · policy-search 8009. Each has its own venv, config, database, migrations, tests and README. |
 | **Data** | Database per service: SQLite files locally, PostgreSQL 17 (one database and login per service) in Docker. Redis 8 for rate limits. Chroma + a JSON facts store for search (derived, rebuildable). |
 | **AI / RAG** | Brochures generated from catalogue facts → section chunks → embeddings (local MiniLM, or Foundry) → Chroma → facts-first ranking → Azure AI Foundry (gpt-4.1) for query understanding, summaries and cited answers. Every model claim is verified against brochure lines; without the model it runs in "basic" mode. |
-| **Integrations** | Azure AI Foundry (live, optional) · Azure AI Search (planned adapter) · payment gateway (mock) · email/SMS (simulated to an outbox) · vehicle registry (synthetic). |
+| **Integrations** | Azure AI Foundry (live, optional) · Azure Blob Storage (Azurite locally) · Azure AI Search (planned adapter) · payment gateway (mock) · email/SMS (simulated to an outbox) · vehicle registry (synthetic). |
 | **DevOps** | GitHub Actions (Windows PowerShell 5.1 + Ubuntu Docker job), multi-stage non-root images, Docker Compose, JSON logs with request ids, `/health` + `/ready`, `status.ps1`, end-to-end `smoke-test.ps1`. |
 
 Each service owns its database, talks to others only over HTTP with timeouts, and logs JSON
@@ -89,6 +89,19 @@ Any Foundry URL for the resource works (the service rewrites it to the OpenAI-co
 `/openai/v1/` base). The model value must be the **deployment name** shown under the
 deployments list, not the catalogue model id.
 
+### Using your Azure Blob Storage account
+
+Kept policy PDFs and policy certificates are stored in blob storage. By default that is
+**Azurite**, the local emulator that `run-all.ps1` starts. To use your Azure storage account,
+put its **connection string** (portal → storage account → Access keys) in the repo-root `.env`
+and restart the services:
+
+```text
+AZURE_STORAGE_CONNECTION_STRING=<connection string from the Azure portal>
+```
+
+Details: `docs/getting-started.md` section 6.14 and ADR 0019.
+
 ### Production patterns you can study here
 
 - **Money flows that can't lose or double-charge:** idempotency keys, an explicit order state
@@ -107,7 +120,7 @@ deployments list, not the catalogue model id.
 ## Tech stack
 
 Python 3.12+ · FastAPI · Flask · Pydantic v2 · SQLAlchemy 2 + Alembic · httpx · pypdf ·
-ChromaDB · Azure AI Foundry (OpenAI SDK) ·
+ChromaDB · Azure AI Foundry (OpenAI SDK) · Azure Blob Storage (Azurite locally) ·
 React 18 + Vite · CSS Modules · React Router · PostgreSQL 17 · Redis 8 · nginx · Docker Compose ·
 pytest · Vitest · ruff · ESLint · Prettier · GitHub Actions. All commands are **Windows
 PowerShell**.

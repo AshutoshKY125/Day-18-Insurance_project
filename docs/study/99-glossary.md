@@ -7,11 +7,14 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **12-factor app** | A methodology for cloud-ready apps: config in the environment, logs to stdout, stateless processes, etc. [01] |
 | **ADR** | Architecture Decision Record: one page recording one decision's context, choice and consequences. Immutable. [01] |
 | **ASGI** | Asynchronous Server Gateway Interface: the contract between async Python servers (uvicorn) and apps (FastAPI). An app is `async app(scope, receive, send)`. [01] |
+| **Azurite** | Microsoft's local emulator of Azure Storage: same API on `127.0.0.1:10000`, fixed public dev account. `UseDevelopmentStorage=true` points the SDK at it. [15] |
 | **Banker's rounding** | Round-half-to-even (0.5→0, 1.5→2). Python's default. We use half-up for money. [01] |
 | **Basis point (bp)** | 1/100 of a percent. 18 % = 1800 bp. [01] |
+| **Blob storage** | Cheap, durable storage for files (blobs) addressed by name inside containers: Azure Blob Storage, Amazon S3. The database keeps only the blob's name. [15] |
 | **Cascading failure** | One slow/failed service makes its callers hang and fail, and so on up the chain. Prevented with timeouts. [01] |
 | **CLAUDE.md** | The repo's engineering rulebook, read automatically by Claude Code. [00] |
 | **Closure** | An inner function that remembers variables from the function that created it. [01] |
+| **Content-Disposition** | Response header that makes the browser save a file (`attachment`) under a suggested name; `filename*` carries non-ASCII names. [15] |
 | **ContextVar** | A variable whose value is private to the current asyncio task or thread. Used for the request ID. [01] |
 | **Correlation / request ID** | A unique ID attached to one user action and passed through every service, so logs can be joined. [01] |
 | **Coverage** | The share of code lines executed by tests. Shows what is untested, not test quality. [01] |
@@ -34,6 +37,7 @@ Alphabetical. The chapter in brackets is where the term is taught in depth.
 | **Middleware** | A layer wrapping the app that sees every request and response. [01] |
 | **Monolith** | A single deployable application containing all features. [00] |
 | **Monorepo** | Many projects in one git repository. [01] |
+| **Object URL** | A temporary `blob:` URL for data held in browser memory (`URL.createObjectURL`), used to save a fetched file; revoke it afterwards. [15] |
 | **Pagination** | Returning list results one page at a time (`page`, `page_size`, `total`). [01] |
 | **Readiness probe** | `/ready`: can the service handle traffic now (e.g. DB reachable)? Failure withholds traffic. [01] |
 | **Semantic versioning** | MAJOR.MINOR.PATCH. A major bump may break compatibility. [01] |
